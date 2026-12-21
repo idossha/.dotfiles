@@ -5,7 +5,7 @@
 	email = idochaber@gmail.com
 
 [credential]
-	helper = store
+	helper = osxkeychain
 
 # config for handling large files pushed to github
 [filter "lfs"]
