@@ -26,9 +26,7 @@
       "mcp__openalex__get_author_works",
       "mcp__openalex__search_by_topic",
       "Bash(git rm:*)",
-      "Bash(git add:*)",
-      "mcp__context7__resolve-library-id",
-      "mcp__context7__query-docs"
+      "Bash(git add:*)"
     ],
     "deny": [
       "TaskCreate(*)",
@@ -38,7 +36,7 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "opus[1m]",
+  "model": "opus",
   "hooks": {
     "SessionStart": [
       {
@@ -51,6 +49,15 @@
               "hook",
               "SessionStart"
             ],
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'",
             "timeout": 5
           }
         ]

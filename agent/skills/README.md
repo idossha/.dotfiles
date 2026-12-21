@@ -83,12 +83,12 @@ installed version, so the skill cannot drift from the tool.
 Third-party skill packages are declared in [`../skill-packages.json`](../skill-packages.json) and are
 not copied here. `agent/scripts/install-agent-tools.sh` clones each into
 `~/.local/share/agent-skills/<name>` or fast-forwards it to upstream's default branch, printing the
-incoming commits; `agentctl sync` then links the package's `skills/` directory like any other source,
+incoming commits; `agentctl sync` then links only the skills selected in the declaration,
 and `agentctl doctor` reports the revision as floating. Edit a package upstream, never in the clone.
 
 | Package | Skills | Upstream |
 |---|---|---|
-| `ponytail` | `ponytail`, `ponytail-review`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`, `ponytail-help` | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) (MIT) |
+| `ponytail` | `ponytail`, `ponytail-review` | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) (MIT) |
 
 Only the Markdown skills are used: no plugin, lifecycle hooks, MCP server, or npm package is installed,
 so slash-command or plugin claims in Ponytail's help card may not apply in every harness. The user's

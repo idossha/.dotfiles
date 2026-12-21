@@ -329,3 +329,20 @@ The two remaining package skills (intercom and MCP scripting) describe transport
   its declared project dependencies. Evidence: `.no-mistakes.yaml` test command and
   `agent/tests/run.sh`.
 
+
+## 2026-12-21 — Load the global policy in Claude, colour paste-ready drafts (§§1, 3)
+
+- 2026-12-21 — **Claude's global instructions import `../policy/global.md`** — `@AGENTS.md` resolved beside
+  the real `agent/claude/CLAUDE.md`, where no such file exists, so Claude Code silently ran without the
+  global policy. Captured request bodies showed the old form missing and a relative import from the real
+  file loading. The unused `~/.claude/AGENTS.md` link is retired. Evidence: `agent/tests/test_config.py`.
+- 2026-12-21 — **Paste-ready text uses a `draft` fence drawn by a Claude Code mod** — the user copies
+  drafts into mail, and a blockquote's bar gets in the way. `agent/claude/mods/draft-block` draws the
+  block in colour with a copy button. Restyling every `text` fence was rejected: those also hold output.
+- 2026-12-21 — **Rex's session hook is canonical** — sync owns `SessionStart`, so the hook that
+  `rex skill setup` writes was removed by the next sync.
+- 2026-12-21 — **Skill packages name the skills they link** — four of six Ponytail skills were unused
+  and still cost discovery context. `skill-packages.json` entries become `{repo, skills}`.
+- 2026-12-21 — **Retire context7, update Playwright MCP to 0.0.88, add the Rex community MCP** — context7
+  had no recorded calls in 60 days and web search covers its role. The canonical model becomes `opus`,
+  matching the live choice.

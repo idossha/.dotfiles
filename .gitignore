@@ -11,3 +11,7 @@ agent/local/*.local.yml
 .no-mistakes/
 .lavish/
 .claude/settings.local.json
+
+# Claude Code writes editor types into each loaded mod.
+agent/claude/mods/*/.claude-plugin/types/
+agent/claude/mods/*/tsconfig.json

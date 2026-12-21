@@ -38,6 +38,10 @@ User-level policy for every coding harness: imported by Claude and linked to
 - Keep conversational output to a minimal outcome, evidence, and next action. When an explanation
   needs a diagram, comparison, plan, dense table, or extended walkthrough, create a local Lavish HTML
   artifact and reply with only a short synopsis plus its path; long chat output is hard to scan and annotate.
+- Put text the user will paste elsewhere (emails, messages, replies) in a fenced code block whose
+  language is `draft`, as plain text: no `>` blockquote, no Markdown bold, and one unwrapped line per
+  paragraph. Blockquotes render a vertical line beside the draft that gets in the way of copying it;
+  Claude Code draws `draft` blocks in colour with a copy button (`agent/claude/mods/draft-block`).
 - Avoid optional confirmation questions by using established defaults and approved narrow command
   surfaces. Mandatory safety, authorization, destructive-action, secret, and consequential external-state
   boundaries require a user decision only when existing session authorization does not cover them;

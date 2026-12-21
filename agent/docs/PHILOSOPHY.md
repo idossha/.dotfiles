@@ -50,6 +50,6 @@ names the failure it prevents.
 |---|---|---|
 | Domain knowledge or a repeatable procedure an agent should follow | Skill under `agent/skills/`, a tool-owned pointer skill, or the `agentic-rules` playbook | `bids`, `idofig`, `architecture-contract` |
 | Perform an operation deterministically from a shell | Pinned CLI | `agentctl`, `gh-axi`, `no-mistakes` |
-| Typed, discoverable, or out-of-process capability | MCP server in `agent/mcps/mcp-servers.json` | `context7`, `openalex`, `playwright` |
+| Typed, discoverable, or out-of-process capability | MCP server in `agent/mcps/mcp-servers.json` | `openalex`, `playwright` |
 | Route an agent to the right document or rule | `AGENTS.md` (this repository's map) | `agent/AGENTS.md` |
 | An invariant that must hold every time, unattended | Hook, test, or CI guard | `agent/scripts/check_coherence.py` |

@@ -14,7 +14,8 @@ appending an entry to `agent/docs/DECISIONS.md`. Section numbers are stable and 
    supplies user instructions; `agent/AGENTS.md` is the dotfiles project map, reached by a relative root
    link; `~/SecondBrain` (`brain`) owns agent memory capture, recall, and consolidation outside dotfiles.
    Claude invokes its `brain` hooks for session start (including forks), prompt submission, compaction, and
-   session end, then imports AGENTS.md. Installing the project map at the home ancestor would leak its commands and contract into
+   session end, and `agent/claude/CLAUDE.md` imports `../policy/global.md`; Claude Code resolves that path from
+   the real file, not from the `~/.claude` link, and says nothing on a miss, so validation and doctor follow it. Installing the project map at the home ancestor would leak its commands and contract into
    unrelated repositories.
 3. **`agentic-rules` owns cross-project engineering procedures.** Testing, documentation,
    architecture, CI, and release doctrine remain in that repository and are linked or installed;
@@ -67,7 +68,11 @@ appending an entry to `agent/docs/DECISIONS.md`. Section numbers are stable and 
    skill entries, so each skill still has one route and cannot drift from the tool it describes.
    Third-party skill packages (`agent/skill-packages.json`) are clones under
    `~/.local/share/agent-skills/<name>` that the opt-in installer fast-forwards; sync links their
-   `skills/` offline and doctor reports them as floating and fails installed validation when absent.
+   selected `skills` offline and doctor reports them as floating and fails installed validation when absent.
+   Rex's Claude session hook is authored in `agent/claude/settings.json`, because sync owns the
+   `SessionStart` list and would remove the copy `rex skill setup` writes.
+   Claude Code mods live in `agent/claude/mods/<name>` and sync links each into `~/.claude/skills/<name>`,
+   where Claude Code loads plugin folders; Pi has no equivalent and never receives them.
 7. *Retired 2026-11-17* (formerly the Codex full-access permission defaults; the Codex adapter is removed).
 8. *Retired 2026-09-05* (formerly the seeded worker model/effort dispatch template).
 9. *Retired 2026-09-05* (formerly the supervisor project-posture rendering from the registry).

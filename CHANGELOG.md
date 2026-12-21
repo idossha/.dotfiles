@@ -7,6 +7,7 @@ Notable changes to the dotfiles are recorded here using the
 
 ### Removed
 
+- **The context7 MCP server and four unused Ponytail skills are gone** — `ponytail` and `ponytail-review` stay.
 - **Codex is no longer a supported harness** — `agentctl sync` stops generating `~/.codex` policy,
   configuration and rules, and `agentctl doctor` no longer probes for it. Claude Code and Pi are
   unchanged. The next sync removes the generated `~/.codex/AGENTS.md` link and backs up
@@ -26,6 +27,9 @@ Notable changes to the dotfiles are recorded here using the
 
 ### Added
 
+- **Email drafts appear in colour with a copy button** — Claude Code draws `draft` blocks without the
+  vertical bar, so they paste cleanly. Restart Claude Code after `agentctl sync`.
+- **Rex key bindings are tracked** — `rex/.config/rex/init.lua` installs with the other stow packages.
 - **`rexup` opens a Rex session per project** — `rexup` builds every registered project, `rexup NAME` or
   `rexup DIR` builds one, and `rexup --here` adds an agent and shell around the current pane, plus a
   lazygit tab in git repositories; it leaves starting the editor to the user. Existing sessions are left alone.
@@ -39,6 +43,9 @@ Notable changes to the dotfiles are recorded here using the
 
 ### Fixed
 
+- **Claude Code follows the global agent policy again** — its import pointed at a missing file and failed
+  silently; `agentctl doctor` now reports that.
+- **Claude Code knows its Rex pane** — the Rex session hook survives `agentctl sync`.
 - **Pi starts again on the ChatGPT account** — its default model is now `gpt-5.6-terra`; the previous
   default was rejected by the account, which also failed the delivery gate's review step.
 - **SketchyBar no longer sources a missing Codex item** — the bar configuration and its smoke tests

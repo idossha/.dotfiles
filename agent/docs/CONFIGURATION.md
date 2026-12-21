@@ -27,7 +27,8 @@ at a lease that will later be returned.
 
 | Input | Destination / boundary |
 |---|---|
-| `policy/global.md` | Pi global AGENTS.md and Claude's imported AGENTS.md |
+| `policy/global.md` | Pi global AGENTS.md; Claude reads it through the import in `claude/CLAUDE.md` |
+| `claude/mods/<name>` | `~/.claude/skills/<name>` for Claude Code only |
 | `AGENTS.md` | Relative repository-root project link only |
 | `skills/`, external playbook skills, and `skill-packages.json` clones | One discovery route per harness; provider-bundled and tool-installed skills survive |
 | `claude/settings.json`, `pi/settings.json` | Real generated files; unknown local fields preserved, canonical keys authoritative |
@@ -84,6 +85,8 @@ failure. Do not add `mem-axi` or other memory AXIs here; `~/SecondBrain` (`brain
   the shell configuration.
 - `agentctl ship` refuses a project: the repository has no reviewed `.no-mistakes.yaml`, or the branch is
   not clean. Both are deliberate; do not bypass them by pushing directly.
+- Claude ignores a global rule: run `/context all` and look for `policy/global.md` under Memory files;
+  a failed import is silent. `agentctl doctor` reports a wrong import path.
 - Pi print mode hangs: `pi -p` reads stdin until EOF, so redirect scripted runs from `/dev/null`.
 
 Claude's [official skill discovery reference](https://code.claude.com/docs/en/skills#where-skills-live)

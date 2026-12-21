@@ -34,9 +34,10 @@ class OwnershipTests(unittest.TestCase):
         skill.write_text("---\nname: house-fixture\ndescription: Synthetic engineering procedure\n---\n")
         self.layout = Layout(self.agent, self.destination, playbook)
         for name in self.layout.packages():
-            package = self.destination / ".local/share/agent-skills" / name / f"skills/{name}-fixture/SKILL.md"
-            package.parent.mkdir(parents=True)
-            package.write_text(f"---\nname: {name}-fixture\ndescription: Synthetic package skill\n---\n")
+            for item in ("ponytail", "ponytail-review", "ponytail-unselected"):
+                package = self.destination / ".local/share/agent-skills" / name / f"skills/{item}/SKILL.md"
+                package.parent.mkdir(parents=True)
+                package.write_text(f"---\nname: {item}\ndescription: Synthetic package skill\n---\n")
 
     def write_json(self, relative, value):
         path = self.destination / relative
@@ -99,9 +100,26 @@ class OwnershipTests(unittest.TestCase):
 
     def test_skill_package_skills_share_discovery_links(self):
         self.run_sync()
-        source = self.destination / ".local/share/agent-skills/ponytail/skills/ponytail-fixture"
+        source = self.destination / ".local/share/agent-skills/ponytail/skills/ponytail-review"
         for root in (".claude/skills", ".agents/skills"):
-            self.assertEqual((self.destination / root / "ponytail-fixture").resolve(), source.resolve())
+            self.assertEqual((self.destination / root / "ponytail-review").resolve(), source.resolve())
+            self.assertFalse((self.destination / root / "ponytail-unselected").is_symlink())
+
+    def test_unknown_or_unselected_package_skills_fail_validation(self):
+        path = self.agent / "skill-packages.json"
+        for skills, message in ((["ponytail-typo"], "no skill named ponytail-typo"), ([], "non-empty")):
+            path.write_text(json.dumps({"ponytail": {"repo": "fixture", "skills": skills}}))
+            with self.assertRaisesRegex(ValueError, message):
+                self.run_sync()
+
+    def test_claude_mods_link_and_retire(self):
+        self.run_sync()
+        target = self.destination / ".claude/skills/draft-block"
+        self.assertEqual(target.resolve(), (self.agent / "claude/mods/draft-block").resolve())
+        self.assertFalse((self.destination / ".agents/skills/draft-block").is_symlink())
+        shutil.rmtree(self.agent / "claude/mods/draft-block")
+        self.run_sync()
+        self.assertFalse(target.is_symlink())
 
     def test_missing_playbook_cannot_pass_installed_validation(self):
         self.run_sync()
@@ -144,13 +162,13 @@ class OwnershipTests(unittest.TestCase):
         self.run_sync()
         path = self.agent / "mcps/mcp-servers.json"
         declaration = json.loads(path.read_text())
-        del declaration["mcpServers"]["context7"]
+        del declaration["mcpServers"]["openalex"]
         path.write_text(json.dumps(declaration))
         self.run_sync()
         actual = json.loads((self.destination / ".claude.json").read_text())
         self.assertEqual(actual["appState"], "fixture-private")
         self.assertIn("personal", actual["mcpServers"])
-        self.assertNotIn("context7", actual["mcpServers"])
+        self.assertNotIn("openalex", actual["mcpServers"])
 
     def test_sync_retires_a_destination_this_platform_no_longer_manages(self):
         self.run_sync()
@@ -228,16 +246,27 @@ class OwnershipTests(unittest.TestCase):
         self.assertFalse(home_map.is_symlink())
         project_map = self.agent.parent / "AGENTS.md"
         self.assertEqual(project_map.readlink(), Path("agent/AGENTS.md"))
-        self.assertEqual((self.destination / ".claude/CLAUDE.md").read_text().strip(), "@AGENTS.md")
-        self.assertEqual((self.destination / ".claude/AGENTS.md").resolve(),
-                         (self.agent / "policy/global.md").resolve())
+
+    def test_claude_import_reaches_the_global_policy_from_the_real_file(self):
+        self.run_sync()
+        # Claude Code resolves the import beside the link's target, so follow it independently here.
+        real = (self.destination / ".claude/CLAUDE.md").resolve()
+        imported = real.parent / real.read_text().strip().removeprefix("@")
+        self.assertEqual(imported.read_text(), (self.agent / "policy/global.md").read_text())
+        self.assertFalse((self.destination / ".claude/AGENTS.md").is_symlink())
+        # The form that silently loaded nothing must fail source validation and the installed check.
+        (self.agent / "claude/CLAUDE.md").write_text("@AGENTS.md\n")
+        with self.assertRaisesRegex(ValueError, "must import policy/global.md"):
+            self.run_sync()
+        with redirect_stdout(io.StringIO()):
+            self.assertTrue(any("does not load the global policy" in x for x in installed_issues(self.layout)))
 
     def test_second_brain_hooks_render_to_claude_settings(self):
         self.run_sync()
         settings = json.loads((self.destination / ".claude/settings.json").read_text())
         rendered = {
             event: [(hook["command"], tuple(hook["args"]))
-                    for group in groups for hook in group["hooks"]]
+                    for group in groups for hook in group["hooks"] if "rex" not in hook["command"]]
             for event, groups in settings["hooks"].items()
         }
         expected = {
@@ -246,6 +275,12 @@ class OwnershipTests(unittest.TestCase):
         }
         self.assertEqual(rendered, expected)
         self.assertIn("fork", settings["hooks"]["SessionStart"][0]["matcher"].split("|"))
+
+    def test_rex_session_hook_survives_sync(self):
+        self.run_sync()
+        settings = json.loads((self.destination / ".claude/settings.json").read_text())
+        commands = [hook["command"] for group in settings["hooks"]["SessionStart"] for hook in group["hooks"]]
+        self.assertEqual(sum("rex __internal session-start --agent claude" in c for c in commands), 1)
 
     def test_validation_rejects_empty_skill_set_and_colliding_names(self):
         empty = self.root / "empty"

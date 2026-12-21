@@ -1,1 +1,1 @@
-@AGENTS.md
+@../policy/global.md

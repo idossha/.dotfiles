@@ -260,8 +260,8 @@ import json
 import sys
 
 with open(sys.argv[1]) as fh:
-    for name, url in json.load(fh).items():
-        print(name, url)
+    for name, package in json.load(fh).items():
+        print(name, package["repo"])
 PY
 }
 

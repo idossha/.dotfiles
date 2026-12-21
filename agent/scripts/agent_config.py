@@ -166,6 +166,18 @@ def skill_inventory(roots: list[Path]) -> dict[str, Path]:
     return inventory
 
 
+def claude_import(path: Path) -> Path:
+    """Resolve the one import in Claude's global instructions the way Claude Code does.
+
+    Relative imports start from the real file, not from the symlink in ~/.claude, and a miss is
+    silent: Claude Code starts normally without the policy.
+    """
+    text = path.read_text().strip()
+    if not text.startswith("@") or len(text.split()) != 1:
+        raise ConfigError("Claude global instructions must be a single @import of the global policy")
+    return (path.resolve().parent / text[1:]).resolve()
+
+
 def agent_inventory(root: Path, skills: set[str] | None = None) -> dict[str, Path]:
     """Claude Code subagents: one <name>.md per agent, frontmatter name matching the file stem."""
     inventory = {}
@@ -212,10 +224,29 @@ class Layout:
     def manifest(self) -> Path:
         return self.local / "managed-state.local.json"
 
+    def package_skills(self) -> dict[str, list[str]]:
+        """Skills to link per upstream package; the rest stay in the clone, undiscovered."""
+        declared = read_config(self.agent / "skill-packages.json")
+        for name, entry in declared.items():
+            if (not isinstance(entry, dict) or set(entry) != {"repo", "skills"}
+                    or not isinstance(entry["repo"], str)
+                    or not isinstance(entry["skills"], list) or not entry["skills"]):
+                raise ConfigError(f"skill package {name}: expected repo and a non-empty skills list")
+        return {name: entry["skills"] for name, entry in declared.items()}
+
     def packages(self) -> dict[str, Path]:
         """Upstream skill packages: clones that install-agent-tools.sh keeps on their default branch."""
-        declared = read_config(self.agent / "skill-packages.json")
-        return {name: self.destination / ".local/share/agent-skills" / name for name in declared}
+        return {name: self.destination / ".local/share/agent-skills" / name for name in self.package_skills()}
+
+    def mods(self) -> dict[str, Path]:
+        """Claude Code mods: plugin folders that load from ~/.claude/skills at session start."""
+        root = self.agent / "claude/mods"
+        found = {}
+        for path in sorted(p for p in root.iterdir() if p.is_dir()) if root.is_dir() else []:
+            if read_config(path / ".claude-plugin/plugin.json").get("name") != path.name:
+                raise ConfigError(f"{path}: mod name must match its directory")
+            found[path.name] = path
+        return found
 
     def inventory(self) -> dict[str, Path]:
         roots = [self.agent / "skills"]
@@ -223,18 +254,24 @@ class Layout:
             roots.append(self.playbook / "skills")
         else:
             print(f"  [note] external playbook not checked: {self.playbook}")
+        inventory = skill_inventory(roots)
         for name, clone in self.packages().items():
-            if (clone / "skills").is_dir():
-                roots.append(clone / "skills")
-            else:
+            if not (clone / "skills").is_dir():
                 print(f"  [note] skill package {name} not installed: {clone}")
-        return skill_inventory(roots)
+                continue
+            available = skill_inventory([clone / "skills"])
+            for skill in self.package_skills()[name]:
+                if skill not in available:
+                    raise ConfigError(f"skill package {name} has no skill named {skill}")
+                if skill in inventory:
+                    raise ConfigError(f"skill collision: {skill}")
+                inventory[skill] = available[skill]
+        return inventory
 
     def links(self, inventory: dict[str, Path]) -> dict[Path, Path]:
         a, d = self.agent, self.destination
         global_policy = a / "policy/global.md"
         links = {
-            d / ".claude/AGENTS.md": global_policy,
             d / ".claude/CLAUDE.md": a / "claude/CLAUDE.md",
             d / ".claude/statusline-command.sh": a / "claude/statusline-command.sh",
             d / ".pi/agent/AGENTS.md": global_policy,
@@ -249,6 +286,10 @@ class Layout:
                 links[d / ".pi/agent" / name] = source
         for name, source in inventory.items():
             links[d / ".agents/skills" / name] = source
+            links[d / ".claude/skills" / name] = source
+        for name, source in self.mods().items():
+            if name in inventory:
+                raise ConfigError(f"mod and skill share a name: {name}")
             links[d / ".claude/skills" / name] = source
         for name, source in agent_inventory(a / "agents", set(inventory)).items():
             links[d / ".claude/agents" / f"{name}.md"] = source
@@ -282,8 +323,8 @@ def validate(layout: Layout) -> None:
     for _, _, overlay in policies.values():
         if overlay.exists():
             read_config(overlay)
-    if (layout.agent / "claude/CLAUDE.md").read_text().strip() != "@AGENTS.md":
-        raise ConfigError("Claude global instructions must import AGENTS.md")
+    if claude_import(layout.agent / "claude/CLAUDE.md") != (layout.agent / "policy/global.md").resolve():
+        raise ConfigError("Claude global instructions must import policy/global.md")
     print(f"  [ok] canonical configuration; {len(inventory)} distinct skills validated")
 
 
@@ -399,6 +440,9 @@ def installed_issues(layout: Layout) -> list[str]:
     for target, source in layout.links(inventory).items():
         if not target.is_symlink() or target.resolve() != source.resolve():
             issues.append(f"link missing or stale: {target}")
+    instructions = layout.destination / ".claude/CLAUDE.md"
+    if instructions.is_file() and claude_import(instructions) != (layout.agent / "policy/global.md").resolve():
+        issues.append("Claude Code does not load the global policy: ~/.claude/CLAUDE.md imports another path")
     for name, (policy, destination, _) in layout.policies().items():
         if destination.is_symlink() or not destination.is_file():
             issues.append(f"{name}: expected a generated real file at {destination}")

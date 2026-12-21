@@ -1,3 +1,6 @@
 {
-  "ponytail": "git@github.com:DietrichGebert/ponytail.git"
+  "ponytail": {
+    "repo": "git@github.com:DietrichGebert/ponytail.git",
+    "skills": ["ponytail", "ponytail-review"]
+  }
 }
