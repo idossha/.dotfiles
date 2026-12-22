@@ -1,0 +1,41 @@
+#!/bin/sh
+# rex-appearance — make Rex for Mac look like ghostty/.config/ghostty/config.
+# Rex keeps appearance in its app preferences, not init.lua, so this script is
+# the tracked copy. Rex must be running. Reruns are safe.
+set -eu
+
+theme=Carbonfox
+themes=/Applications/Ghostty.app/Contents/Resources/ghostty/themes
+domain=com.superlogical.rex
+
+client=$(rex client ls --json | jq -er \
+  'first(.clients[] | select(.info.kind == "app" and .info.platform == "macos")).client_id') || {
+  echo "rex-appearance: Rex for Mac is not running" >&2
+  exit 1
+}
+
+act() { rex -C "$client" do "$@"; }
+
+# Every import adds another copy of the theme, so import it only once.
+if defaults export "$domain" - | python3 -c '
+import plistlib, sys
+prefs = plistlib.loads(sys.stdin.buffer.read())
+raw = prefs.get("Workspace.customThemes", b"")
+sys.exit(sys.argv[1].encode() not in raw)' "$theme"; then
+  act client.theme.change name="$theme"
+else
+  act client.theme.import path="$themes/$theme"
+fi
+
+act client.setting.terminal.typography.size value=14
+act client.setting.interface.pane_padding.horizontal value=0
+act client.setting.interface.pane_padding.vertical value=0
+act client.setting.terminal.keyboard.option value=sends_alt
+act client.setting.interface.toolbar.auto_hide_toolbar value=on_hover
+
+# Window transparency has no action. background-opacity 0.75 = 25% transparent.
+defaults write "$domain" Workspace.experiments.isAdvancedAppearanceEnabled -bool true
+defaults write "$domain" Workspace.usesAdvancedCustomization -bool true
+defaults write "$domain" Workspace.windowTransparencyPercent -int 25
+
+echo "Rex appearance applied. Reopen Rex if the window is not transparent yet."

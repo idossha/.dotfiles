@@ -30,6 +30,10 @@ Notable changes to the dotfiles are recorded here using the
 - **Email drafts appear in colour with a copy button** — Claude Code draws `draft` blocks without the
   vertical bar, so they paste cleanly. Restart Claude Code after `agentctl sync`.
 - **Rex key bindings are tracked** — `rex/.config/rex/init.lua` installs with the other stow packages.
+- **Rex can match the Ghostty look** — `bin/rex-appearance` applies the Carbonfox theme, font size, padding,
+  Option as Alt, a toolbar that shows on hover, and window transparency to a running Rex for Mac.
+- **Claude Code shows pasted images inline in Rex** — `.zshrc` turns its image thumbnails on there; other
+  terminals keep their own detection. Open a new shell to pick it up.
 - **`rexup` opens a Rex session per project** — `rexup` builds every registered project, `rexup NAME` or
   `rexup DIR` builds one, and `rexup --here` adds an agent and shell around the current pane, plus a
   lazygit tab in git repositories; it leaves starting the editor to the user. Existing sessions are left alone.

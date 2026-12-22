@@ -76,6 +76,9 @@ ln -s ~/.dotfiles/bin/rexup ~/.local/bin/rexup
 opens a directory; and `rexup --here` adds the layout to the current Rex session. Set
 `REXUP_AGENT` to choose the agent command, for example `REXUP_AGENT=pi rexup NAME`.
 
+Rex keeps its appearance in app preferences rather than `init.lua`. With Rex running and Ghostty
+installed, `~/.dotfiles/bin/rex-appearance` makes it match `ghostty/.config/ghostty/config`.
+
 ---
 
 ### Status Bar (SketchyBar + AeroSpace)

@@ -129,3 +129,10 @@ case ":$PATH:" in
   *) export PATH="$PNPM_HOME:$PATH" ;;
 esac
 # pnpm end
+
+# Rex draws kitty images, but Claude Code only enables inline image thumbnails
+# for terminals it recognises, so turn them on here.
+if [[ "$TERM_PROGRAM" == "rex" ]]; then
+  export CLAUDE_CODE_IMAGE_THUMBNAILS=1
+  export CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1
+fi
