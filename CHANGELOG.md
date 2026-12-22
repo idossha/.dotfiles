@@ -33,7 +33,8 @@ Notable changes to the dotfiles are recorded here using the
 - **Rex pane resizing repeats** — after `ctrl+a` and `shift+h/j/k/l`, keep pressing `shift+h/j/k/l` to resize
   further; `enter` or `escape` returns to typing.
 - **Rex can match the Ghostty look** — `bin/rex-appearance` applies the Carbonfox theme, font size, padding,
-  Option as Alt, a toolbar that shows on hover, and window transparency to a running Rex for Mac.
+  Option as Alt and a toolbar that shows on hover to a running Rex for Mac. It also saves window
+  transparency, which needs a Rex restart and was still solid in dark mode on Rex 1.0.1.
 - **Claude Code shows pasted images inline in Rex** — `.zshrc` turns its image thumbnails on there; other
   terminals keep their own detection. Open a new shell to pick it up.
 - **`rexup` opens a Rex session per project** — `rexup` builds every registered project, `rexup NAME` or

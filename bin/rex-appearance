@@ -33,9 +33,11 @@ act client.setting.interface.pane_padding.vertical value=0
 act client.setting.terminal.keyboard.option value=sends_alt
 act client.setting.interface.toolbar.auto_hide_toolbar value=on_hover
 
-# Window transparency has no action. background-opacity 0.75 = 25% transparent.
+# Window transparency has no action, and Rex reads these only at launch.
+# background-opacity 0.75 = 25% transparent. Measured on Rex 1.0.1, macOS 15.7:
+# light mode is see-through, dark mode still draws every surface solid.
 defaults write "$domain" Workspace.experiments.isAdvancedAppearanceEnabled -bool true
 defaults write "$domain" Workspace.usesAdvancedCustomization -bool true
 defaults write "$domain" Workspace.windowTransparencyPercent -int 25
 
-echo "Rex appearance applied. Reopen Rex if the window is not transparent yet."
+echo "Rex appearance applied. Quit and reopen Rex to load window transparency; Rex 1.0.1 may still draw dark mode solid."
