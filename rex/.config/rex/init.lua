@@ -9,21 +9,27 @@ rex.bind("ctrl+a>j", "pane.focus", { direction = "down" })
 rex.bind("ctrl+a>k", "pane.focus", { direction = "up" })
 rex.bind("ctrl+a>l", "pane.focus", { direction = "right" })
 
--- Pane resize (~/.tmux.conf:63-66, bind -r)
-rex.bind("ctrl+a>shift+h", "pane.resize", { amount = 5, direction = "left" })
-rex.bind("ctrl+a>shift+j", "pane.resize", { amount = 5, direction = "down" })
-rex.bind("ctrl+a>shift+k", "pane.resize", { amount = 5, direction = "up" })
-rex.bind("ctrl+a>shift+l", "pane.resize", { amount = 5, direction = "right" })
+-- Pane resize (~/.tmux.conf:63-66, bind -r). ctrl+a then shift+h/j/k/l resizes
+-- and stays in repeat mode, so more shift+h/j/k/l presses keep resizing without
+-- the prefix. Rex modes have no timeout like tmux's: enter or escape leaves.
+rex.action{
+  name = "resize_repeat",
+  title = "Resize Pane and Repeat",
+  args = { direction = "string" },
+  run = function(ctx, args)
+    rex.client.queue("pane.resize", { amount = 5, direction = args.direction })
+    rex.client.queue("client.mode.enter", { name = "repeat" })
+  end,
+}
 
--- Repeat mode: ctrl+a then ctrl+r enters, enter or escape leaves
 rex.mode("repeat", { exclusive = true })
+for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
+  rex.bind("ctrl+a>shift+" .. key, "resize_repeat", { direction = direction })
+  rex.bind("repeat/shift+" .. key, "pane.resize", { amount = 5, direction = direction })
+end
 rex.bind("ctrl+a>ctrl+r", "client.mode.enter", { name = "repeat" })
 rex.bind("repeat/enter", "client.mode.exit")
 rex.bind("repeat/escape", "client.mode.exit")
-rex.bind("repeat/shift+h", "pane.resize", { amount = 5, direction = "left" })
-rex.bind("repeat/shift+j", "pane.resize", { amount = 5, direction = "down" })
-rex.bind("repeat/shift+k", "pane.resize", { amount = 5, direction = "up" })
-rex.bind("repeat/shift+l", "pane.resize", { amount = 5, direction = "right" })
 
 -- Reload config (~/.tmux.conf:69)
 rex.bind("ctrl+a>r", "client.config.reload")

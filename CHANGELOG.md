@@ -30,6 +30,8 @@ Notable changes to the dotfiles are recorded here using the
 - **Email drafts appear in colour with a copy button** — Claude Code draws `draft` blocks without the
   vertical bar, so they paste cleanly. Restart Claude Code after `agentctl sync`.
 - **Rex key bindings are tracked** — `rex/.config/rex/init.lua` installs with the other stow packages.
+- **Rex pane resizing repeats** — after `ctrl+a` and `shift+h/j/k/l`, keep pressing `shift+h/j/k/l` to resize
+  further; `enter` or `escape` returns to typing.
 - **Rex can match the Ghostty look** — `bin/rex-appearance` applies the Carbonfox theme, font size, padding,
   Option as Alt, a toolbar that shows on hover, and window transparency to a running Rex for Mac.
 - **Claude Code shows pasted images inline in Rex** — `.zshrc` turns its image thumbnails on there; other
