@@ -1,0 +1,148 @@
+## BEFORE
+64036aff68 ./TI/Adams_2020_Plain-Copy.pdf
+6e36d94663 ./TI/Baker_2021_Read-Paper.pdf
+f57f970a3a ./TI/Clark_2022_Both-Marked.pdf
+1acb65c199 ./TI/Davis_2023_Published.pdf
+b69acbede5 ./TI/Evans_2024_Corrected.pdf
+2c6e54ec08 ./TI/TI.bib
+9925b843b8 ./TI/TI.local.json
+0e0ddcd0cc ./sort/1-s2.0-main.pdf
+bf37b34d7e ./sort/biorxiv.pdf
+73b2e333db ./sort/both.pdf
+ab1595718c ./sort/dl(1).pdf
+c328893821 ./sort/evans-fix.pdf
+06b2544100 ./sort/my notes.pdf
+
+## intake.py scan
+Installed 12 packages in 67ms
+1-s2.0-main.pdf | version: published or unmarked | annotations: 0 | doi: ['10.1016/j.cell.2017.05.024']
+biorxiv.pdf | version: preprint may 1, 2023 | annotations: 0 | doi: []
+    -> TI/Davis_2023_Published.pdf other-version keep=None  text 0.992 {'page': 0.11, 'block': 27.59}
+both.pdf | version: published or unmarked | annotations: 1 | doi: []
+    -> TI/Clark_2022_Both-Marked.pdf review keep=None both copies carry annotations the other lacks text 1.0 {'page': 0.09, 'block': 0.83}
+dl(1).pdf | version: published or unmarked | annotations: 0 | doi: []
+    -> TI/Adams_2020_Plain-Copy.pdf duplicate keep=library  text 1.0 {'page': 0.0, 'block': 0.0}
+evans-fix.pdf | version: published or unmarked | annotations: 0 | doi: []
+    -> TI/Evans_2024_Corrected.pdf review keep=None nearly the same text, but some characters differ text 1.0 {'page': 0.0, 'block': 1.47}
+my notes.pdf | version: published or unmarked | annotations: 1 | doi: []
+    -> TI/Baker_2021_Read-Paper.pdf duplicate keep=new  text 1.0 {'page': 0.09, 'block': 0.8}
+
+## apply --write on a plan whose last item is unsafe: both.pdf
+refusing to trash $TMP/library/sort/both.pdf: {"text": 1.0, "pages": [3, 3], "versions": ["published or unmarked", "published or unmarked"], "shared_doi": [], "pixels": {"page": 0.09, "block": 0.83}, "annotations": {"new_only": 1, "library_only": 1}, "verdict": "review", "why": "both copies carry annotations the other lacks"}
+exit 1
+library unchanged
+
+## apply --write on a plan whose last item is unsafe: evans-fix.pdf
+refusing to trash $TMP/library/sort/evans-fix.pdf: {"text": 1.0, "pages": [3, 3], "versions": ["published or unmarked", "published or unmarked"], "shared_doi": [], "pixels": {"page": 0.0, "block": 1.47}, "verdict": "review", "why": "nearly the same text, but some characters differ"}
+exit 1
+library unchanged
+
+## apply --write on a plan whose last item is unsafe: biorxiv.pdf
+refusing to trash $TMP/library/sort/biorxiv.pdf: {"text": 0.992, "pages": [3, 3], "versions": ["preprint may 1, 2023", "published or unmarked"], "shared_doi": [], "pixels": {"page": 0.11, "block": 27.59}, "verdict": "other-version"}
+exit 1
+library unchanged
+
+## intake.py apply plan.json (dry run)
+DRY RUN: nothing changed; add --write
+[
+ {
+  "src": "1-s2.0-main.pdf",
+  "dest": "TI/Grossman_2017_TI-Deep-Brain.pdf",
+  "index": "indexed as Grossman_2017_TI_Deep_Brain"
+ },
+ {
+  "src": "biorxiv.pdf",
+  "dest": "TI/Davis_2023_Published_Preprint.pdf",
+  "index": "indexed as Davis_2023_Published_preprint"
+ },
+ {
+  "src": "dl(1).pdf",
+  "duplicate_of": "TI/Adams_2020_Plain-Copy.pdf",
+  "kept": "library"
+ },
+ {
+  "src": "my notes.pdf",
+  "duplicate_of": "TI/Baker_2021_Read-Paper.pdf",
+  "kept": "new"
+ }
+]
+library unchanged
+
+## intake.py apply plan.json --write
+[
+ {
+  "src": "1-s2.0-main.pdf",
+  "dest": "TI/Grossman_2017_TI-Deep-Brain.pdf",
+  "index": "indexed as Grossman_2017_TI_Deep_Brain"
+ },
+ {
+  "src": "biorxiv.pdf",
+  "dest": "TI/Davis_2023_Published_Preprint.pdf",
+  "index": "indexed as Davis_2023_Published_preprint"
+ },
+ {
+  "src": "dl(1).pdf",
+  "duplicate_of": "TI/Adams_2020_Plain-Copy.pdf",
+  "kept": "library"
+ },
+ {
+  "src": "my notes.pdf",
+  "duplicate_of": "TI/Baker_2021_Read-Paper.pdf",
+  "kept": "new"
+ }
+]
+
+## AFTER
+2c6e54ec08 ./.data/index-backups/TI.bib.20261231T002422
+9925b843b8 ./.data/index-backups/TI.local.json.20261231T002422
+64036aff68 ./TI/Adams_2020_Plain-Copy.pdf
+06b2544100 ./TI/Baker_2021_Read-Paper.pdf
+f57f970a3a ./TI/Clark_2022_Both-Marked.pdf
+1acb65c199 ./TI/Davis_2023_Published.pdf
+bf37b34d7e ./TI/Davis_2023_Published_Preprint.pdf
+b69acbede5 ./TI/Evans_2024_Corrected.pdf
+0e0ddcd0cc ./TI/Grossman_2017_TI-Deep-Brain.pdf
+41e9c7a30a ./TI/TI.bib
+e3e34df4ed ./TI/TI.local.json
+73b2e333db ./sort/both.pdf
+c328893821 ./sort/evans-fix.pdf
+
+## Trash
+Baker_2021_Read-Paper.pdf
+dl(1).pdf
+
+## TI.bib
+% TI library
+
+@article{Grossman_2017_TI_Deep_Brain,
+  file = {Grossman_2017_TI-Deep-Brain.pdf},
+  author = {Grossman, Nir and Bono, David and Dedic, Nina and Kodandaramaiah, Suhasa B. and Rudenko, Andrii and Suk, Ho-Jun and Cassara, Antonino M. and Neufeld, Esra and Kuster, Niels and Tsai, Li-Huei and Pascual-Leone, Alvaro and Boyden, Edward S.},
+  title = {Noninvasive Deep Brain Stimulation via Temporally Interfering Electric Fields},
+  journal = {Cell},
+  year = {2017},
+  volume = {169},
+  number = {6},
+  pages = {1029--1041.e16},
+  doi = {10.1016/j.cell.2017.05.024}
+}
+
+@misc{Davis_2023_Published_preprint,
+  file = {Davis_2023_Published_Preprint.pdf},
+  author = {Davis, Ann},
+  title = {A Preprint},
+  year = {2023},
+  note = {Preprint}
+}
+## TI.local.json
+{
+  "library_root": "..",
+  "entries": {
+    "Grossman_2017_TI_Deep_Brain": {
+      "pdf": "TI/Grossman_2017_TI-Deep-Brain.pdf",
+      "doi": "10.1016/j.cell.2017.05.024"
+    },
+    "Davis_2023_Published_preprint": {
+      "pdf": "TI/Davis_2023_Published_Preprint.pdf"
+    }
+  }
+}
