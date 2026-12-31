@@ -56,7 +56,7 @@ Workflows and playbooks:
 
 | Skill | Purpose |
 |---|---|
-| `librarian` | Find, download, rename, and strategically summarize papers. |
+| `librarian` | Find, download, sort, deduplicate, index, and strategically summarize papers. |
 | `matlab` | Run MATLAB in batch mode from the terminal. |
 | `mcp-authoring` | Author and configure MCP servers. |
 | `rex-view` | Show explanatory diagrams, figures and PDF pages in a Rex side pane. |

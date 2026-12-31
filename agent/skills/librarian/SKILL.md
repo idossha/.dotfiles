@@ -3,14 +3,16 @@ name: librarian
 description: >-
   Academic literature management for research papers. Searches shared-library PDFs
   and the web (OpenAlex, arXiv, Google Scholar), downloads open-access papers,
-  renames files consistently (Author_Year_ShortTitle.pdf), and produces
+  renames files consistently (Author_Year_ShortTitle.pdf), files the library's
+  inbox with duplicate checks and index entries, and produces
   strategic summaries in literature.md oriented toward how each paper will be
   cited in the user's manuscript. Use when adding papers, reviewing literature
   gaps, or preparing citation lists.
 when_to_use: >-
   User asks to find, download, summarize, rename, or organize research papers.
   User mentions a paper by author/title/DOI. User asks about literature gaps.
-  User says "add this paper" or "find papers on X" or "update literature".
+  User says "add this paper" or "find papers on X" or "update literature" or
+  "sort the paper inbox".
 argument-hint: "[action] [query-or-path]"
 arguments: action query
 allowed-tools: Bash(ls *) Bash(mv *) Bash(stat *) Bash(file *) Bash(head *) Bash(shasum -a 256 *) Bash(cmp -s *) Read Write Edit Glob Grep WebFetch WebSearch Agent
@@ -28,8 +30,8 @@ You manage the literature collection for a research project. Your job is to find
 - **In a SUNA project** (a folder with `suna.json`), prefer the SUNA MCP verbs: `fetch_pdf {"citekey", "folder"}` / `cite_study {"mention", "folder"}` search only the library, link what is there, download into `folder`, and write the `file` field themselves.
 - **Literature index:** `literature.md` in the project root (summaries only; `Local file` is the library path)
 - **Naming convention:** `FirstAuthor_Year_Short-Title.pdf` (e.g., `Grossman_2017_TI-Deep-Brain-Stimulation.pdf`)
-- **Name rules:** First author last name (particles hyphenated: `de-Vos`), publication year (`Undated` if unknown — never invent one), 2-5 word hyphenated title. ASCII only. Suffix preprints `_Preprint`; different bytes under a taken name get `_Version-<sha256 prefix>`.
-- **Duplicates:** compare SHA-256 and bytes before treating two files as the same; identical bytes keep one file, and removing the other copy needs the user's confirmation. Never delete or rename a library file without updating every project's `file` field that points at it.
+- **Name rules:** First author last name (particles hyphenated: `de-Vos`), publication year (`Undated` if unknown — never invent one), 2-5 word hyphenated title. ASCII only. Suffix preprints `_Preprint`; accepted manuscripts `_Accepted-Manuscript`, PMC copies `_Author-Manuscript`, supplements `_SI`. If the name is taken by a different work, make the title more specific.
+- **Duplicates:** decide with `scripts/intake.py compare`, never by hash, size or file name: annotating a PDF rewrites its bytes. A verified duplicate in the inbox goes to the Trash without asking; removing a file already in the library needs the user's confirmation. Never delete or rename a library file without updating every project's `file` field that points at it.
 
 ## Actions
 
@@ -58,6 +60,38 @@ Determine the action from `$action` (or infer from context):
 3. Parse the PDF to extract: authors, year, title, journal
 4. Rename the file following the naming convention and file it in the library's subject folder (never in the project)
 5. Add a strategic summary entry to `literature.md` (see Summary Format below)
+
+### `sort` — File everything in the library's inbox
+Files `~/homelab/academic_library/sort/` (or the paths given) without asking per paper; calling this action is the authorization to move files and to trash verified duplicates. The script is `scripts/intake.py`, beside this file; run it by its path (it needs `uv`).
+
+1. Read the library's `README.md` for the subject folders and naming rules.
+2. `scripts/intake.py scan > scan.json` (in a scratch directory; about 1-2 minutes). For every inbox file it gives title, DOIs, version, annotation count, first-page text and `matches` in the library or the inbox. It changes nothing.
+3. Settle each file's identity from the page text, not the file name. The first DOI can belong to a cited paper, so check that it is this paper's. If the text is unclear, look at the rendered first page. A docx is usually a supplement: open it and match it to its parent. Do not pair a supplement with a paper on author and year alone.
+4. Act on each match:
+
+   | Verdict | Meaning | Do |
+   |---|---|---|
+   | `duplicate` | every character, every part of the pages with annotations hidden, and the version agree | plan it as `duplicate_of` |
+   | `other-version` | preprint vs published, accepted vs typeset, or a supplement sharing the DOI | file it with its version suffix |
+   | `review` | annotations differ on both sides, a few characters or part of a page differ (a correction, or notes flattened into the page), too little text to tell (scans, short abstracts), or a docx | look at both; leave it in the inbox and tell the user if still unsure |
+
+   If two inbox files duplicate each other, file one, then plan the other as `duplicate_of` in a second run. Likewise, plan only one duplicate of a given library file per run, then scan again: the first may have changed which annotations the library holds.
+5. Write `plan.json`, a list with one item per file:
+
+   ```json
+   [
+    {"src": "/abs/sort/x.pdf", "dest": "Sleep/Physiology-and-Homeostasis/Doe_2026_Short-Title.pdf", "doi": "10.1000/x"},
+    {"src": "/abs/sort/y.pdf", "dest": "Brain-Stimulation/Temporal-Interference/Roe_2026_Title_Abstract.pdf",
+     "bib": {"author": "Roe, Jane", "title": "Full title", "year": "2026", "note": "Conference abstract"}},
+    {"src": "/abs/sort/z.pdf", "duplicate_of": "Folder/Existing_2020_Name.pdf"}
+   ]
+   ```
+
+   `doi` fetches the citation record; `bib` overrides it or stands in when there is no DOI. An item with `dest` and no `src` only indexes a file already in the library.
+6. `scripts/intake.py apply plan.json`, read the dry run, then repeat with `--write`. It checks the whole plan first and stops on a taken name or citation key, a source already filed in the library, a missing folder or anything that is not a verified duplicate. It then moves files, sends duplicates to the macOS Trash, and adds entries to the `.bib` and `.local.json` of any folder that keeps them, with a backup in `.data/index-backups/`. When only the inbox copy is annotated, it takes the library copy's place under the same path, so pointers still work.
+7. Check that the inbox holds only what you chose to leave. Report what was filed where, what was trashed and which copy was kept, any year or identity you inferred, and anything left for the user.
+
+Never edit the script's thresholds to get a file through; leave the file in the inbox and say why.
 
 ### `rename` — Rename all PDFs consistently
 Renaming a library file breaks every project whose `.bib` `file` field names it: find and update those pointers in the same operation, and confirm with the user first.

@@ -27,6 +27,8 @@ Notable changes to the dotfiles are recorded here using the
 
 ### Added
 
+- **`/librarian sort` files the paper inbox in one go** — it names, moves and indexes new PDFs, and trashes
+  duplicates it recognises by content, so an annotated copy is matched and its notes are kept.
 - **Email drafts appear in colour with a copy button** — Claude Code draws `draft` blocks without the
   vertical bar, so they paste cleanly. Restart Claude Code after `agentctl sync`.
 - **Rex key bindings are tracked** — `rex/.config/rex/init.lua` installs with the other stow packages.
