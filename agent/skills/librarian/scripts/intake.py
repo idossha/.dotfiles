@@ -10,7 +10,7 @@ compare A B           duplicate verdict for two files (read-only, JSON)
 apply PLAN [--write]  move, trash duplicates and index, as PLAN says (dry run without --write)
 
 Duplicates are judged on content, never on bytes or size: highlighting a PDF rewrites it.
-Two files are the same document only if every word, every region of the pages drawn without
+Two files are the same document only if every character, every region of the pages drawn without
 annotations, and the version (preprint date, accepted, author manuscript) all agree. Publisher
 download stamps are ignored. Files with too little text to prove this go to a person.
 """
@@ -104,10 +104,17 @@ def version(head: str) -> str:
     return "published or unmarked"
 
 
+def unstamped(text: str) -> str:
+    return " ".join(line for line in text.splitlines() if not STAMP.search(line))
+
+
 def words(text: str) -> list[str]:
-    kept = " ".join(line for line in text.splitlines() if not STAMP.search(line))
-    kept = unicodedata.normalize("NFKD", kept).lower()
-    return re.findall(r"[a-z0-9]+", kept)
+    return re.findall(r"[a-z0-9]+", unicodedata.normalize("NFKD", unstamped(text)).lower())
+
+
+def characters(text: str) -> str:
+    """Every printed character, so a changed sign, operator or Greek letter counts."""
+    return "".join(unstamped(text).split())
 
 
 def runs(tokens: list[str]) -> set[int]:
@@ -172,8 +179,8 @@ def compare(new: Path, old: Path) -> dict:
         return out | {"verdict": "different"}
     if a["version"] != b["version"]:
         return out | {"verdict": "other-version"}
-    if a["words"] != b["words"]:
-        return out | {"verdict": "review", "why": "nearly the same text, but some words differ"}
+    if characters(a["text"]) != characters(b["text"]):
+        return out | {"verdict": "review", "why": "nearly the same text, but some characters differ"}
     if block > BLOCK_SAME:
         return out | {"verdict": "review", "why": "same text but part of a page looks different"}
     mine, theirs = a["annots"], b["annots"]

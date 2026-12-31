@@ -69,9 +69,9 @@ Files `~/homelab/academic_library/sort/` (or the paths given) without asking per
 
    | Verdict | Meaning | Do |
    |---|---|---|
-   | `duplicate` | every word, every part of the pages with annotations hidden, and the version agree | plan it as `duplicate_of` |
+   | `duplicate` | every character, every part of the pages with annotations hidden, and the version agree | plan it as `duplicate_of` |
    | `other-version` | preprint vs published, accepted vs typeset, or a supplement sharing the DOI | file it with its version suffix |
-   | `review` | annotations differ on both sides, a few words or part of a page differ (a correction, or notes flattened into the page), too little text to tell (scans, short abstracts), or a docx | look at both; leave it in the inbox and tell the user if still unsure |
+   | `review` | annotations differ on both sides, a few characters or part of a page differ (a correction, or notes flattened into the page), too little text to tell (scans, short abstracts), or a docx | look at both; leave it in the inbox and tell the user if still unsure |
 
    If two inbox files duplicate each other, file one, then plan the other as `duplicate_of` in a second run. Likewise, plan only one duplicate of a given library file per run, then scan again: the first may have changed which annotations the library holds.
 5. Write `plan.json`, a list with one item per file:

@@ -116,6 +116,11 @@ class Verdict(unittest.TestCase):
             page.apply_redactions()
         self.assertEqual(self.verdict(edited(plain, self.d / "b.pdf", swap), plain)[0], "review")
 
+    def test_one_changed_symbol_needs_a_person(self):
+        a = pdf(self.d / "a.pdf", head="an effect (p < 0.05)")
+        b = pdf(self.d / "b.pdf", head="an effect (p > 0.05)")
+        self.assertEqual(self.verdict(a, b)[0], "review")
+
     def test_typed_note_is_an_annotation_not_changed_text(self):
         plain = pdf(self.d / "a.pdf")
         noted = edited(plain, self.d / "b.pdf", lambda p: p.add_freetext_annot((50, 20, 300, 60), "my own note"))
