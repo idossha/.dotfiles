@@ -3,14 +3,16 @@ name: librarian
 description: >-
   Academic literature management for research papers. Searches shared-library PDFs
   and the web (OpenAlex, arXiv, Google Scholar), downloads open-access papers,
-  renames files consistently (Author_Year_ShortTitle.pdf), and produces
+  renames files consistently (Author_Year_ShortTitle.pdf), files the library's
+  inbox with duplicate checks and index entries, and produces
   strategic summaries in literature.md oriented toward how each paper will be
   cited in the user's manuscript. Use when adding papers, reviewing literature
   gaps, or preparing citation lists.
 when_to_use: >-
   User asks to find, download, summarize, rename, or organize research papers.
   User mentions a paper by author/title/DOI. User asks about literature gaps.
-  User says "add this paper" or "find papers on X" or "update literature".
+  User says "add this paper" or "find papers on X" or "update literature" or
+  "sort the paper inbox".
 argument-hint: "[action] [query-or-path]"
 arguments: action query
 allowed-tools: Bash(ls *) Bash(mv *) Bash(stat *) Bash(file *) Bash(head *) Bash(shasum -a 256 *) Bash(cmp -s *) Read Write Edit Glob Grep WebFetch WebSearch Agent
