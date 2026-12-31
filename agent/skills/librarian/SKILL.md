@@ -69,11 +69,11 @@ Files `~/homelab/academic_library/sort/` (or the paths given) without asking per
 
    | Verdict | Meaning | Do |
    |---|---|---|
-   | `duplicate` | same text, same pages with annotations hidden, same version | plan it as `duplicate_of` |
+   | `duplicate` | every word, every part of the pages with annotations hidden, and the version agree | plan it as `duplicate_of` |
    | `other-version` | preprint vs published, accepted vs typeset, or a supplement sharing the DOI | file it with its version suffix |
-   | `review` | annotations differ on both sides, or the text matches and the pages do not, or a docx | look at both; leave it in the inbox and tell the user if still unsure |
+   | `review` | annotations differ on both sides, a few words or part of a page differ (a correction, or notes flattened into the page), too little text to tell (scans, short abstracts), or a docx | look at both; leave it in the inbox and tell the user if still unsure |
 
-   If two inbox files duplicate each other, file one, then plan the other as `duplicate_of` in a second run.
+   If two inbox files duplicate each other, file one, then plan the other as `duplicate_of` in a second run. Likewise, plan only one duplicate of a given library file per run, then scan again: the first may have changed which annotations the library holds.
 5. Write `plan.json`, a list with one item per file:
 
    ```json
@@ -86,7 +86,7 @@ Files `~/homelab/academic_library/sort/` (or the paths given) without asking per
    ```
 
    `doi` fetches the citation record; `bib` overrides it or stands in when there is no DOI. An item with `dest` and no `src` only indexes a file already in the library.
-6. `scripts/intake.py apply plan.json`, read the dry run, then repeat with `--write`. It checks the whole plan first and stops on a taken name, a missing folder or anything that is not a verified duplicate. It then moves files, sends duplicates to the macOS Trash, and adds entries to the `.bib` and `.local.json` of any folder that keeps them, with a backup in `.data/index-backups/`. When only the inbox copy is annotated, it takes the library copy's place under the same path, so pointers still work.
+6. `scripts/intake.py apply plan.json`, read the dry run, then repeat with `--write`. It checks the whole plan first and stops on a taken name or citation key, a source already filed in the library, a missing folder or anything that is not a verified duplicate. It then moves files, sends duplicates to the macOS Trash, and adds entries to the `.bib` and `.local.json` of any folder that keeps them, with a backup in `.data/index-backups/`. When only the inbox copy is annotated, it takes the library copy's place under the same path, so pointers still work.
 7. Check that the inbox holds only what you chose to leave. Report what was filed where, what was trashed and which copy was kept, any year or identity you inferred, and anything left for the user.
 
 Never edit the script's thresholds to get a file through; leave the file in the inbox and say why.

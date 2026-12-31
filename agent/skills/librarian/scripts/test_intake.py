@@ -39,6 +39,33 @@ def highlight(src, dest, page=0):
     return dest
 
 
+def edited(src, dest, edit):
+    with pymupdf.open(src) as doc:
+        edit(doc[0])
+        doc.save(dest)
+    return dest
+
+
+def short(path, seed, words=60):
+    rng = random.Random(seed)
+    doc = pymupdf.open()
+    text = " ".join("".join(rng.choices("abcdefghij", k=6)) for _ in range(words))
+    doc.new_page().insert_textbox((50, 80, 550, 700), text, fontsize=9)
+    doc.save(path)
+    return path
+
+
+def scanned(src, dest, ocr=False):
+    with pymupdf.open(src) as doc, pymupdf.open() as out:
+        for page in doc:
+            new = out.new_page()
+            new.insert_image(page.rect, pixmap=page.get_pixmap(dpi=100))
+            if ocr:
+                new.insert_textbox((50, 80, 550, 700), page.get_text(), fontsize=6, render_mode=3)
+        out.save(dest)
+    return dest
+
+
 class Verdict(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -74,6 +101,31 @@ class Verdict(unittest.TestCase):
     def test_same_text_with_a_changed_figure_is_not_a_duplicate(self):
         self.assertEqual(self.verdict(pdf(self.d / "a.pdf"), pdf(self.d / "b.pdf", box=True))[0], "review")
 
+    def test_highlights_flattened_into_the_page_need_a_person(self):
+        plain = pdf(self.d / "a.pdf")
+        flat = edited(plain, self.d / "b.pdf", lambda p: p.draw_rect(
+            (50, 200, 550, 212), color=None, fill=(1, 1, 0.6), overlay=False))
+        self.assertEqual(self.verdict(flat, plain)[0], "review")
+
+    def test_one_changed_word_needs_a_person(self):
+        plain = pdf(self.d / "a.pdf")
+
+        def swap(page):
+            box = page.get_text("words")[20][:4]
+            page.add_redact_annot(box, text="zzzzzz", fontsize=8)
+            page.apply_redactions()
+        self.assertEqual(self.verdict(edited(plain, self.d / "b.pdf", swap), plain)[0], "review")
+
+    def test_typed_note_is_an_annotation_not_changed_text(self):
+        plain = pdf(self.d / "a.pdf")
+        noted = edited(plain, self.d / "b.pdf", lambda p: p.add_freetext_annot((50, 20, 300, 60), "my own note"))
+        self.assertEqual(self.verdict(noted, plain), ("duplicate", "new"))
+
+    def test_short_documents_are_never_called_duplicates(self):
+        a = short(self.d / "a.pdf", 1)
+        for b in (short(self.d / "b.pdf", 2), highlight(a, self.d / "c.pdf")):
+            self.assertNotEqual(self.verdict(a, b)[0], "duplicate")
+
     def test_other_paper_is_different(self):
         self.assertEqual(self.verdict(pdf(self.d / "a.pdf"), pdf(self.d / "b.pdf", seed=2))[0], "different")
 
@@ -97,6 +149,61 @@ class Apply(unittest.TestCase):
         src = pdf(self.root / "sort" / name, seed=name)
         return {"src": str(src), "dest": "TI/Doe_2026_Some-Title_Preprint.pdf",
                 "bib": {"author": "Müller, A", "title": "R & D", "year": "2026"}} | extra
+
+    def assert_refused(self, items):
+        before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        with self.assertRaises(SystemExit):
+            intake.apply(self.root, items, write=True)
+        self.assertEqual({p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}, before)
+
+    def test_two_duplicates_of_one_file_are_refused(self):
+        old = pdf(self.ti / "old.pdf")
+        one = highlight(old, self.root / "sort/one.pdf")
+        two = highlight(old, self.root / "sort/two.pdf", page=1)
+        self.assert_refused([{"src": str(one), "duplicate_of": "TI/old.pdf"},
+                             {"src": str(two), "duplicate_of": "TI/../TI/old.pdf"}])
+
+    def test_filed_source_is_refused(self):
+        old, copy = pdf(self.ti / "old.pdf"), pdf(self.ti / "copy.pdf")
+        for src in (old, copy):
+            self.assert_refused([{"src": str(src), "duplicate_of": "TI/old.pdf"}])
+        self.assert_refused([self.item() | {"src": str(copy)}])
+
+    def test_inbox_file_is_not_a_library_copy(self):
+        a, b = pdf(self.root / "sort/a.pdf"), pdf(self.root / "sort/b.pdf")
+        self.assert_refused([{"src": str(a), "duplicate_of": "sort/b.pdf"}])
+
+    def test_citation_key_clash_inside_the_plan_changes_nothing(self):
+        self.assert_refused([self.item(dest="TI/Doe_2020_X.pdf"),
+                             self.item("b.pdf", dest="TI/Doe_2020_X_Accepted-Manuscript.pdf")])
+
+    def test_destinations_differing_only_in_case_are_refused(self):
+        self.assert_refused([self.item(dest="TI/Doe_2020_Title.pdf", key="one"),
+                             self.item("b.pdf", dest="TI/Doe_2020_title.pdf", key="two")])
+
+    def test_dry_run_reports_what_write_does_for_a_shared_doi(self):
+        real = intake.fetch
+        self.addCleanup(setattr, intake, "fetch", real)
+        intake.fetch = lambda doi: {}
+        plan = [self.item(dest="TI/Doe_2020_X.pdf", doi="10.1000/x"),
+                self.item("b.pdf", dest="TI/Doe_2020_X_Preprint.pdf", doi="10.1000/x")]
+        dry = intake.apply(self.root, plan, write=False)
+        self.assertIn("DOI already indexed", dry[1]["index"])
+        self.assertEqual(intake.apply(self.root, plan, write=True), dry)
+
+    def test_scan_skips_the_file_itself(self):
+        old = pdf(self.ti / "old.pdf")
+        self.assertEqual(intake.scan(self.root, [old])[0]["matches"], [])
+
+    def test_scan_finds_an_image_only_library_copy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paper = pdf(Path(tmp) / "paper.pdf")
+            scanned(paper, self.root / "sort/new.pdf", ocr=True)
+            scanned(paper, self.ti / "old.pdf")
+        found = intake.scan(self.root, [])[0]
+        self.assertGreater(len(intake.read(self.root / "sort/new.pdf")["words"]), intake.MIN_WORDS)
+        matches = found["matches"]
+        self.assertEqual([(m["file"], m["verdict"]) for m in matches], [("TI/old.pdf", "review")])
 
     def test_dry_run_changes_nothing(self):
         intake.apply(self.root, [self.item()], write=False)
