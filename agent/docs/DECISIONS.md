@@ -346,3 +346,11 @@ The two remaining package skills (intercom and MCP scripting) describe transport
 - 2026-12-21 — **Retire context7, update Playwright MCP to 0.0.88, add the Rex community MCP** — context7
   had no recorded calls in 60 days and web search covers its role. The canonical model becomes `opus`,
   matching the live choice.
+
+## 2027-01-02 — Search the academic library before the web (§3)
+
+- 2027-01-02 — **Paper lookups start in `~/homelab/academic_library`** — an agent reported a paper as
+  unreadable behind a publisher's block while its PDF was in the library: `librarian find` went straight to
+  the web, and nothing outside that skill named the library. The rule is in the global policy, because most
+  paper questions never load the skill; the skill holds the commands. Wrapping the OpenAlex MCP server to
+  search the library was rejected: Spotlight already indexes the PDFs' full text.

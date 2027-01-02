@@ -1,8 +1,8 @@
 ---
 name: librarian
 description: >-
-  Academic literature management for research papers. Searches shared-library PDFs
-  and the web (OpenAlex, arXiv, Google Scholar), downloads open-access papers,
+  Academic literature management for research papers. Searches the shared
+  library's PDFs first, then the web (OpenAlex, arXiv, Google Scholar), downloads open-access papers,
   renames files consistently (Author_Year_ShortTitle.pdf), files the library's
   inbox with duplicate checks and index entries, and produces
   strategic summaries in literature.md oriented toward how each paper will be
@@ -15,7 +15,7 @@ when_to_use: >-
   "sort the paper inbox".
 argument-hint: "[action] [query-or-path]"
 arguments: action query
-allowed-tools: Bash(ls *) Bash(mv *) Bash(stat *) Bash(file *) Bash(head *) Bash(shasum -a 256 *) Bash(cmp -s *) Read Write Edit Glob Grep WebFetch WebSearch Agent
+allowed-tools: Bash(ls *) Bash(mv *) Bash(stat *) Bash(file *) Bash(head *) Bash(shasum -a 256 *) Bash(cmp -s *) Bash(mdfind *) Bash(pdftotext *) Read Write Edit Glob Grep WebFetch WebSearch Agent
 ---
 
 # Librarian — Academic Literature Manager
@@ -33,23 +33,38 @@ You manage the literature collection for a research project. Your job is to find
 - **Name rules:** First author last name (particles hyphenated: `de-Vos`), publication year (`Undated` if unknown — never invent one), 2-5 word hyphenated title. ASCII only. Suffix preprints `_Preprint`; accepted manuscripts `_Accepted-Manuscript`, PMC copies `_Author-Manuscript`, supplements `_SI`. If the name is taken by a different work, make the title more specific.
 - **Duplicates:** decide with `scripts/intake.py compare`, never by hash, size or file name: annotating a PDF rewrites its bytes. A verified duplicate in the inbox goes to the Trash without asking; removing a file already in the library needs the user's confirmation. Never delete or rename a library file without updating every project's `file` field that points at it.
 
+## Library first
+
+Before any OpenAlex, web or download call, in every action, search the library. Otherwise a paper the user
+already has is downloaded again, or reported as paywalled.
+
+```bash
+mdfind -onlyin ~/homelab/academic_library '<title words, author or DOI>'      # full text of the PDFs
+find ~/homelab/academic_library -name '*<Author>*' -not -path '*/.data/*'     # file names, if Spotlight finds nothing
+pdftotext -layout '<path>' - | rg -n -i -C5 '<term>'                          # read what the paper says
+```
+
+Ignore hits under `.data/` (old backups). Go online for papers the library lacks, for newer versions, and
+for discovery. Before reporting a paper as unavailable, search for it here by its title and its DOI.
+
 ## Actions
 
 Determine the action from `$action` (or infer from context):
 
 ### `find` — Search for papers on a topic
 1. Read `literature.md` to understand what is already collected
-2. Search using multiple strategies in parallel:
+2. Search the shared library (see Library first) and list what it already holds on the topic
+3. Then search online for what is missing, using multiple strategies in parallel:
    - web search for "[query] site:pubmed.ncbi.nlm.nih.gov" and "[query] site:scholar.google.com"
    - Use `mcp__openalex__search_works` with the query
    - Use `mcp__openalex__find_open_access_version` when the topic involves preprints, and web search for arXiv/bioRxiv/medRxiv listings
-3. For each candidate paper, report:
+4. For each candidate paper, report:
    - Full citation (authors, year, title, journal)
    - DOI or URL
    - Whether it is already in the shared library
    - Whether it is open-access (and thus downloadable)
    - A 1-sentence statement of relevance to the project
-4. Ask the user which papers to add
+5. Ask the user which papers to add
 
 ### `add` — Download and catalog a paper
 0. Check the library first (search it by author/year/DOI); if the paper is there, only point the project's `.bib` entry at it.
