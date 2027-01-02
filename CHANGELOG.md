@@ -50,6 +50,11 @@ Notable changes to the dotfiles are recorded here using the
 - **A short statement of how the agents are meant to work** — `agent/docs/PHILOSOPHY.md` records the
   rule for choosing between a skill, a CLI and an MCP server, and the failure each platform rule prevents.
 
+### Changed
+
+- **Agents look for a paper in the academic library before OpenAlex or the web** — papers you already own
+  are no longer reported as paywalled. Run `agentctl sync` to pick it up.
+
 ### Fixed
 
 - **Claude Code follows the global agent policy again** — its import pointed at a missing file and failed
