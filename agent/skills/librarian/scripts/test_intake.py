@@ -444,6 +444,24 @@ class Find(unittest.TestCase):
         path.write_text(path.read_text().replace("  year =", "  published = {10.1000/later},\n  year ="))
         self.assertEqual(self.files("10.1000/Later"), ["TI/Ye_2026_MDD.pdf"])
 
+    def test_biorxiv_page_address_finds_the_preprint(self):
+        path = self.root / "library.bib"
+        text = path.read_text()
+        for doi in ("10.1101/2020.04.23.051870", "10.64898/2026.01.02.123456"):
+            path.write_text(text.replace("10.1000/Ab.1", doi))
+            for end in ("", "v1", "v1.abstract", "v2.full", "v1.full.pdf", "v12.full-text", "v1?rss=1"):
+                query = f"https://www.biorxiv.org/content/{doi}{end}"
+                self.assertEqual(self.files(query), ["TI/Ye_2026_MDD.pdf"], query)
+
+    def test_version_stays_where_it_is_part_of_the_doi(self):
+        path = self.root / "library.bib"
+        text = path.read_text()
+        for doi in ("10.31234/osf.io/abcde_v1", "10.21203/rs.3.rs-123456/v1"):
+            path.write_text(text.replace("10.1000/Ab.1", doi))
+            for end in ("", ".pdf", "?rss=1"):
+                self.assertEqual(self.files(f"https://doi.org/{doi}{end}"), ["TI/Ye_2026_MDD.pdf"], doi + end)
+            self.assertEqual(self.files(doi.replace("v1", "v2")), [])
+
     def test_old_wiley_doi_is_found_whole(self):
         path, doi = self.root / "library.bib", "10.1002/(SICI)1097-0193(1999)8:4<194::AID-HBM4>3.0.CO;2-C"
         path.write_text(path.read_text().replace("10.1000/Ab.1", doi))

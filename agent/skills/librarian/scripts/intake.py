@@ -67,7 +67,8 @@ NOT_MARKUP = {"Link", "Widget", "Popup"}
 # ---------- reading ----------
 def clean_doi(raw: str) -> str:
     doi = re.split(r"[?\u2014]", raw.lower())[0].rstrip(".)]:")
-    doi = re.sub(r"(\.full|\.pdf|/full|/pdf|v\d+\.full)+$", "", doi)
+    doi = re.sub(r"(\.full|\.pdf|/full|/pdf)+$", "", doi)
+    doi = re.sub(r"^(10\.(?:1101|64898)/\d[\d.]*)v\d+.*$", r"\1", doi)
     # OUP appends its article id to the DOI in its download stamp.
     return re.sub(r"^(10\.1093/[^/]+/[^/]+)/\d+$", r"\1", doi)
 
