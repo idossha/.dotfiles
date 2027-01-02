@@ -6,7 +6,7 @@
 """Find papers in the shared academic library, and file new ones into it.
 
 find WORDS...         search the index, file names and full text (title, author, year, topic or DOI)
-audit                 what library.bib misses, and what it lists that is gone (exit 1 if anything)
+audit                 what library.bib misses, lists twice or lists that is gone (exit 1 if so); also leads to check
 link KEY KEY          mark two entries as versions of one work (preprint and published)
 scan [PATH...]        identify inbox files and compare each with the library (read-only, JSON)
 compare A B           duplicate verdict for two files (read-only, JSON)

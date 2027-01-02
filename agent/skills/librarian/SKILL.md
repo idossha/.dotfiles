@@ -64,7 +64,8 @@ fields. One entry is one citable version, so one DOI:
 
 Run `"$intake" audit` after any change made by hand. It lists files without an entry, entries whose file is
 gone, doubled DOIs, unlinked versions (join them with `link KEY KEY`) and preprints whose published version the
-library lacks. `TI.bib` and `TI.local.json` are generated; edits to them are overwritten.
+library lacks. `TI.bib` and `TI.local.json` are generated; edits to them are overwritten. If `audit` names them
+under `stale_copies`, applying an empty plan (`[]`) with `--write` regenerates them from `library.bib`.
 
 ## Actions
 
