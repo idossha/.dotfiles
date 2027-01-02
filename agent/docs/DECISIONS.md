@@ -355,3 +355,16 @@ The two remaining package skills (intercom and MCP scripting) describe transport
   paper questions never load the skill. It adds a file-name search by author because Spotlight misses some
   PDFs by both title and DOI. Wrapping the OpenAlex MCP server to search the library was rejected:
   Spotlight already indexes the PDFs' full text.
+
+## 2027-01-02 — One index for the academic library (§3)
+
+- 2027-01-02 — **`library.bib` at the library root indexes every file; folder indexes are generated** — only
+  the temporal-interference folder had a `.bib`, so about 490 of 743 files were in no index and `sort` filed
+  papers elsewhere without recording them. One BibTeX file suits citation tools and plain search, and a
+  few hundred entries need no database. An index per folder was rejected: a paper's folder is a guess the
+  searcher must make first, and copies drift. `TI.bib` stays, generated, because TI-vector-review reads it.
+- 2027-01-02 — **One entry per citable version, keyed by DOI** — manuscripts and supplements sit under their
+  paper, while a preprint keeps its own entry and a link, because it is cited by its own DOI. Matching by
+  title had given 18 preprints the published paper's DOI, so `intake.py` refuses that.
+- 2027-01-02 — **`intake.py find` replaces the two searches in the policy above** — it reads the index, file
+  names and Spotlight in one call, so the papers Spotlight misses are found without a second step.
