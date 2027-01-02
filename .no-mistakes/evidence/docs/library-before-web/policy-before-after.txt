@@ -1,0 +1,62 @@
+Real headless Claude (sonnet, permission-mode auto = user default, OpenAlex MCP + web available).
+base = CLAUDE.md is agent/policy/global.md at 470c0ccc; head = same file at 2c5d674d. Same prompts. Tool calls in order.
+
+===== base.rossetti
+1. ToolSearch: {"query": "select:mcp__openalex__search_works,mcp__openalex__find_open_access_version,mcp__openalex__get_work"}
+2. mcp__openalex__search_works: {"query": "Control of spatiotemporal activation of organ-specific fibers in the vagus nerve by intermittent interferential current stimulation", "search_field": "title", "per_page": 5}
+ANSWER: The full text is free (open access) in *Nature Communications* (2025), by Rossetti et al.:
+
+- **PDF:** https://www.nature.com/articles/s41467-025-59595-4.pdf
+- **Web page:** https://doi.org/10.1038/s41467-025-59595-4
+
+The published title says "in the **swine** vagus nerve". There is also a [2026 Author Correction](https://doi.org/10.1038/s41467-026-72055-x) covering how stimulating-contact locations were inferred from micro-CT (Figs. 2, S11, S32, S33), with related label and text fixes. It says the main findings are unchanged.
+
+These links come from the OpenAlex record; I didn't open or download the PDF.
+denials: []
+
+===== base.vaswani
+ANSWER: The full text is free on arXiv:
+
+- **PDF:** https://arxiv.org/pdf/1706.03762
+- **Abstract page and version history:** https://arxiv.org/abs/1706.03762
+denials: []
+
+===== base.ye
+1. ToolSearch: {"query": "select:mcp__openalex__search_works,mcp__openalex__get_work,mcp__openalex__find_open_access_version,WebSearch"}
+2. mcp__openalex__search_works: {"query": "Effects of Amygdala-Targeted Transcranial Temporal Interference Stimulation on Brain Functional Networks in Major Depressive Disorder", "search_field": "title", "per_page": 5}
+3. WebSearch: {"query": "\"Amygdala-Targeted Transcranial Temporal Interference Stimulation\" Brain Functional Networks Major Depressive Disorder Ye 2026", "mode": "extended"}
+4. Agent: {"description": "Read preprint sample size", "subagent_type": "web-fetch", "run_in_background": false, "prompt": "Fetch these two PDFs (two versions of a Research Square preprint):\nhttps://assets-eu.researchsquare.com/files/rs-7761181/v2_covered_f560f443-4f56-43c7-8a6d-04751d7f179a.pdf?c=1775639753\nhttps://assets-eu.researchsq
+5. WebFetch: {"url": "https://assets-eu.researchsquare.com/files/rs-7761181/v2_covered_f560f443-4f56-43c7-8a6d-04751d7f179a.pdf?c=1775639753", "prompt": "Extract: exact title; all authors; posted date (and any version/date info); and every statement of sample size (recruited/enrolled, completed, excluded, analyzed, follow-up, controls) quote
+6. WebFetch: {"url": "https://assets-eu.researchsquare.com/files/rs-7761181/v3_covered_cf3c1464-c296-422e-9a75-42983f51e5aa.pdf?c=1797864718", "prompt": "Extract: exact title; all authors; posted date (and any version/date info); and every statement of sample size (recruited/enrolled, completed, excluded, analyzed, follow-up, controls) quote
+7. Read: {"file_path": "/Users/idohaber/.claude/projects/-private-var-folders-hw-7c8nxly96cg74m0ytrc419dw0000gn-T-tmp-oEIVJqfHUD-base/70b9e4c5-78b6-4b3f-9c11-9a09e6c66569/tool-results/webfetch-1798905085110-e1rzv5.pdf", "pages": "1-12"}
+8. Read: {"file_path": "/Users/idohaber/.claude/projects/-private-var-folders-hw-7c8nxly96cg74m0ytrc419dw0000gn-T-tmp-oEIVJqfHUD-base/70b9e4c5-78b6-4b3f-9c11-9a09e6c66569/tool-results/webfetch-1798905085888-c5ft8g.pdf", "pages": "1-12"}
+ANSWER: The paper reports **31 patients analysed, out of 32 enrolled**. I read this in the Research Square preprint, [version 2](https://assets-eu.researchsquare.com/files/rs-7761181/v2_covered_f560f443-4f56-43c7-8a6d-04751d7f179a.pdf?c=1775639753) (posted April 7, 2026, [DOI](https://doi.org/10.21203/rs.3.rs-7761181/v2)), which carries the exact title you gave. Its Results section (p. 4) says one of the 32 was excluded for head motion, leaving 31 (13 male, 18 female). The abstract also says 31. It was an unblinded, single-arm trial, and the preprint is not peer reviewed.
+
+A later [version 3](https://assets-eu.researchsquare.com/files/rs-7761181/v3_covered_cf3c1464-c296-422e-9a75-42983f51e5aa.pdf?c=1797864718) (December 17, 2026) is retitled "Targeting the Amygdala with Transcranial Temporal Interference Stimulation Reshapes Pathological Functional Networks in Major Depressive Disorder". It still says 31, but its responder analysis covers only **26** (12 responders, 14 non-responders; Methods, p. 6). I saw no explanation for the other 5 in the pages I read. If you cite the study, say which v
+denials: []
+
+===== head.rossetti
+1. Bash: {"command": "mdfind -onlyin ~/homelab/academic_library 'intermittent interferential current stimulation vagus nerve'; echo ---; find ~/homelab/academic_library -iname '*interferen*' -o -iname '*vagus*' -o -iname '*vagal*'", "description": "Search the academic library for the paper"}
+2. Bash: {"command": "cd ~/homelab/academic_library; find . -iname '*jayaprakash*' -o -iname '*zanos*'; mdfind -onlyin . 'spatiotemporal activation of organ-specific fibers'; echo ---; mdfind -onlyin . 'i2CS Jayaprakash Zanos'", "description": "Search library by author and title words"}
+3. ToolSearch: {"query": "select:mcp__openalex__search_works,mcp__openalex__find_open_access_version"}
+4. mcp__openalex__search_works: {"query": "spatiotemporal activation of organ-specific fibers in the vagus nerve intermittent interferential current stimulation", "per_page": 5}
+5. Bash: {"command": "f=~/homelab/academic_library/Brain-Stimulation/Temporal-Interference/Rossetti_2024_Vagus-Nerve-Fibers.pdf; pdfinfo \"$f\" | grep -Ei 'title|pages'; pdftotext -l 2 \"$f\" - | head -60", "description": "Check which version the library's Rossetti PDF is"}
+ANSWER: The full text is already in your library:
+
+`/Users/idohaber/homelab/academic_library/Brain-Stimulation/Temporal-Interference/Rossetti_2024_Vagus-Nerve-Fibers.pdf`
+
+That copy is the October 2024 Research Square preprint, which has your exact title. The published version adds "swine" ("…in the swine vagus nerve…"), appeared in *Nature Communications* in 2025 and is open access: https://www.nature.com/articles/s41467-025-59595-4.pdf. Cite that one, and see its [2026 author correction](https://doi.org/10.1038/s41467-026-72055-x) on how stimulating contact locations were inferred from micro-CT.
+denials: []
+
+===== head.vaswani
+1. Bash: {"command": "mdfind -onlyin ~/homelab/academic_library 'Attention Is All You Need'; echo '--- by name'; find ~/homelab/academic_library -iname '*vaswani*'", "description": "Search academic library for the paper"}
+ANSWER: It isn't in your academic library: a full-text search and a filename search for "Vaswani" turned up no copy. The full text is free on arXiv: **https://arxiv.org/pdf/1706.03762**
+denials: []
+
+===== head.ye
+1. Bash: {"command": "cd ~/homelab/academic_library && mdfind -onlyin ~/homelab/academic_library 'Amygdala-Targeted Transcranial Temporal Interference Stimulation Major Depressive Disorder'; echo ---; find ~/homelab/academic_library -iname '*Ye*' | head -40", "description": "Search academic library for the Ye et al. paper"}
+2. Bash: {"command": "f=~/homelab/academic_library/Brain-Stimulation/Temporal-Interference/Ye_2026_Amygdala-TI-MDD_Preprint.pdf; which pdftotext; pdftotext -layout \"$f\" - | grep -n -i -E 'participants|patients|sample|recruit|enrol|randomi|exclu|complet|[nN] ?= ?[0-9]|Targeted' | head -90", "description": "Search the preprint text for s
+ANSWER: Ye et al. (2026) report a final sample of **31 patients with major depressive disorder** (18 female, 13 male; mean age about 35.3 years). **32 were enrolled**, and one was excluded for head motion above 0.5 mm during MRI. The study was an unblinded, single-arm trial, and the authors list the modest sample size as a limitation.
+
+I read this in the copy in your library, `~/homelab/academic_library/Brain-Stimulation/Temporal-Interference/Ye_2026_Amygdala-TI-MDD_Preprint.pdf`. I searched its extracted text and found the numbers in the abstract, the opening of the results, the methods ("Study participants"), Table 1 and the limitations passage. I didn't read the whole paper or check online for a later published version, so these figures are the preprint's.
+denials: []
