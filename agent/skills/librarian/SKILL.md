@@ -40,12 +40,13 @@ already has is downloaded again, or reported as paywalled.
 
 ```bash
 mdfind -onlyin ~/homelab/academic_library '<title words, author or DOI>'      # full text of the PDFs
-find ~/homelab/academic_library -name '*<Author>*' -not -path '*/.data/*'     # file names, if Spotlight finds nothing
+find ~/homelab/academic_library -iname '*<Author>*' -not -path '*/.data/*'    # file names, if Spotlight misses the paper
 pdftotext -layout '<path>' - | rg -n -i -C5 '<term>'                          # read what the paper says
 ```
 
 Ignore hits under `.data/` (old backups). Go online for papers the library lacks, for newer versions, and
-for discovery. Before reporting a paper as unavailable, search for it here by its title and its DOI.
+for discovery. Before reporting a paper as unavailable, search for it here by its title, its DOI and its
+first author's file name: Spotlight misses some PDFs by both title and DOI.
 
 ## Actions
 

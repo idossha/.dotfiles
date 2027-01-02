@@ -21,7 +21,9 @@ User-level policy for every coding harness: imported by Claude and linked to
   splits ownership of a branch between processes that cannot see each other.
 - For anything about a paper, search the academic library at `~/homelab/academic_library` before OpenAlex or
   the web: `mdfind -onlyin ~/homelab/academic_library '<title words, author or DOI>'` reads the PDFs' full
-  text. Go online only for what it lacks. Skipping it reports papers the user owns as unavailable.
+  text. It misses some papers by title and DOI, so if the paper is not in the results, also run
+  `find ~/homelab/academic_library -iname '*<first author>*'`. Go online only for what both lack.
+  Skipping either reports papers the user owns as unavailable.
 - Agent memory capture, recall, and consolidation belong to the second brain at `~/SecondBrain`
   (`brain` CLI and hooks; schema in its `CLAUDE.md`); do not add a second memory router, CLI, or store
   under dotfiles. `idosleep` is retired. Capture and recall are automatic; to keep something on purpose
