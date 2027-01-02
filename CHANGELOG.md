@@ -29,6 +29,9 @@ Notable changes to the dotfiles are recorded here using the
 
 - **`/librarian sort` files the paper inbox in one go** — it names, moves and indexes new PDFs, and trashes
   duplicates it recognises by content, so an annotated copy is matched and its notes are kept.
+- **One command finds any paper in the library** — `intake.py find` searches the new `library.bib` index, file
+  names and full text, and lists preprint and published versions together. `audit` reports files the index
+  misses, and `link` joins two versions. `sort` now indexes every paper, whatever its folder.
 - **Email drafts appear in colour with a copy button** — Claude Code draws `draft` blocks without the
   vertical bar, so they paste cleanly. Restart Claude Code after `agentctl sync`.
 - **Rex key bindings are tracked** — `rex/.config/rex/init.lua` installs with the other stow packages.

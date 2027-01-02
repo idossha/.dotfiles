@@ -15,7 +15,7 @@ when_to_use: >-
   "sort the paper inbox".
 argument-hint: "[action] [query-or-path]"
 arguments: action query
-allowed-tools: Bash(ls *) Bash(mv *) Bash(stat *) Bash(file *) Bash(head *) Bash(shasum -a 256 *) Bash(cmp -s *) Bash(mdfind *) Bash(pdftotext *) Read Write Edit Glob Grep WebFetch WebSearch Agent
+allowed-tools: Bash(ls *) Bash(mv *) Bash(stat *) Bash(file *) Bash(head *) Bash(shasum -a 256 *) Bash(cmp -s *) Bash(pdftotext *) Read Write Edit Glob Grep WebFetch WebSearch Agent
 ---
 
 # Librarian — Academic Literature Manager
@@ -39,14 +39,33 @@ Before any OpenAlex, web or download call, in every action, search the library. 
 already has is downloaded again, or reported as paywalled.
 
 ```bash
-mdfind -onlyin ~/homelab/academic_library '<title words, author or DOI>'      # full text of the PDFs
-find ~/homelab/academic_library -iname '*<Author>*' -not -path '*/.data/*'    # file names, if Spotlight misses the paper
-pdftotext -layout '<path>' - | rg -n -i -C5 '<term>'                          # read what the paper says
+intake=~/.dotfiles/agent/skills/librarian/scripts/intake.py
+"$intake" find "<title words, author, topic or DOI>"   # index, file names and full text
+"$intake" find --paths "<words>"                       # one PDF path per line; also --bib and --json
+pdftotext -layout '<path>' - | rg -n -i -C5 '<term>'   # read what the paper says
 ```
 
-Ignore hits under `.data/` (old backups). Go online for papers the library lacks, for newer versions, and
-for discovery. Before reporting a paper as unavailable, search for it here by its title, its DOI and its
-first author's file name: Spotlight misses some PDFs by both title and DOI.
+Versions of one work are listed together, published first. Cite the published one; when the library has only
+the preprint, `find` names the published DOI if it is known. Go online for papers the library lacks, for newer
+versions, and for discovery. Before reporting a paper as unavailable, `find` it by title, by DOI and by author
+and year.
+
+## The index
+
+`library.bib` at the library's root lists every file and is the only index to edit; its README explains the
+fields. One entry is one citable version, so one DOI:
+
+- **Published paper:** its own entry, `pubstate = {published}`.
+- **Preprint:** its own entry with its own DOI, linked both ways by `related`. Registries often return the
+  published DOI for a preprint's title; `apply` refuses that.
+- **Accepted or author manuscript:** the published paper's DOI, so the same entry, under `manuscript`.
+- **Supplement:** under its paper's `supplement`, never an entry. If the paper is not in the library, give the
+  paper's DOI and the entry is made without a `file`.
+
+Run `"$intake" audit` after any change made by hand. It lists files without an entry, entries whose file is
+gone, doubled DOIs, unlinked versions (join them with `link KEY KEY`) and preprints whose published version the
+library lacks. `TI.bib` and `TI.local.json` are generated; edits to them are overwritten. If `audit` names them
+under `stale_copies`, applying an empty plan (`[]`) with `--write` regenerates them from `library.bib`.
 
 ## Actions
 
@@ -74,7 +93,7 @@ Determine the action from `$action` (or infer from context):
    - Try direct PDF URLs, PMC PDFs, bioRxiv/medRxiv PDFs
    - If download fails (paywall, redirect), add to "Papers to Acquire" in literature.md
 3. Parse the PDF to extract: authors, year, title, journal
-4. Rename the file following the naming convention and file it in the library's subject folder (never in the project)
+4. File it with `scripts/intake.py apply` (a one-item plan, see `sort`), which names, moves and indexes it in one step; never put it in the project
 5. Add a strategic summary entry to `literature.md` (see Summary Format below)
 
 ### `sort` — File everything in the library's inbox
@@ -103,14 +122,14 @@ Files `~/homelab/academic_library/sort/` (or the paths given) without asking per
    ]
    ```
 
-   `doi` fetches the citation record; `bib` overrides it or stands in when there is no DOI. An item with `dest` and no `src` only indexes a file already in the library.
-6. `scripts/intake.py apply plan.json`, read the dry run, then repeat with `--write`. It checks the whole plan first and stops on a taken name or citation key, a source already filed in the library, a missing folder or anything that is not a verified duplicate. It then moves files, sends duplicates to the macOS Trash, and adds entries to the `.bib` and `.local.json` of any folder that keeps them, with a backup in `.data/index-backups/`. When only the inbox copy is annotated, it takes the library copy's place under the same path, so pointers still work.
-7. Check that the inbox holds only what you chose to leave. Report what was filed where, what was trashed and which copy was kept, any year or identity you inferred, and anything left for the user.
+   `doi` fetches the citation record and, for a preprint, its published version; `bib` overrides it or stands in when there is no DOI. A supplement goes to the paper its name matches; otherwise name that paper with `part_of` (key or library path), or with `doi` when the library lacks it. An item with `dest` and no `src` only indexes a file already in the library.
+6. `scripts/intake.py apply plan.json`, read the dry run, then repeat with `--write`. It checks the whole plan first and stops on a taken name or citation key, a source already filed in the library, a missing folder or anything that is not a verified duplicate. It then moves files, sends duplicates to the macOS Trash, and adds every file to `library.bib`, regenerating the folder indexes made from it, with a backup in `~/.local/state/librarian/index-backups/`. When only the inbox copy is annotated, it takes the library copy's place under the same path, so pointers still work.
+7. Run `scripts/intake.py audit`: `not_indexed` and `file_gone` must be empty. Check that the inbox holds only what you chose to leave. Report what was filed where, what was trashed and which copy was kept, any year or identity you inferred, and anything left for the user.
 
 Never edit the script's thresholds to get a file through; leave the file in the inbox and say why.
 
 ### `rename` — Rename all PDFs consistently
-Renaming a library file breaks every project whose `.bib` `file` field names it: find and update those pointers in the same operation, and confirm with the user first.
+Renaming a library file breaks every project whose `.bib` `file` field names it: find and update those pointers and its `library.bib` path in the same operation, confirm with the user first, and run `scripts/intake.py audit` after.
 1. List all PDFs in the library (or the subject folder in question)
 2. For each file not matching `Author_Year_ShortTitle.pdf` pattern:
    - Read enough of the PDF to identify the citation

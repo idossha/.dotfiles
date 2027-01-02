@@ -4,6 +4,8 @@
 # dependencies = ["pymupdf>=1.24", "numpy>=1.26"]
 # ///
 """Checks for intake.py on synthetic PDFs in a temporary library; no network, nothing trashed."""
+import contextlib
+import io
 import json
 import random
 import sys
@@ -145,10 +147,21 @@ class Apply(unittest.TestCase):
         self.ti.mkdir()
         (self.ti / "TI.bib").write_text("% head\n")
         (self.ti / "TI.local.json").write_text('{"library_root": "..", "entries": {}}\n')
+        backups = tempfile.TemporaryDirectory()
+        self.addCleanup(backups.cleanup)
+        self.addCleanup(setattr, intake, "BACKUPS", intake.BACKUPS)
+        intake.BACKUPS = Path(backups.name) / "index-backups"
         self.trashed = []
         real = intake.trash
         self.addCleanup(setattr, intake, "trash", real)
         intake.trash = lambda p: (self.trashed.append(p.name), p.unlink())
+
+    def registry(self, **fields):
+        self.addCleanup(setattr, intake, "fetch", intake.fetch)
+        intake.fetch = lambda doi: fields
+
+    def entries(self):
+        return intake.split((self.root / "library.bib").read_text())[1]
 
     def item(self, name="a.pdf", **extra):
         src = pdf(self.root / "sort" / name, seed=name)
@@ -191,9 +204,9 @@ class Apply(unittest.TestCase):
         self.addCleanup(setattr, intake, "fetch", real)
         intake.fetch = lambda doi: {}
         plan = [self.item(dest="TI/Doe_2020_X.pdf", doi="10.1000/x"),
-                self.item("b.pdf", dest="TI/Doe_2020_X_Preprint.pdf", doi="10.1000/x")]
+                self.item("b.pdf", dest="TI/Doe_2020_X_Accepted-Manuscript.pdf", doi="10.1000/x")]
         dry = intake.apply(self.root, plan, write=False)
-        self.assertIn("DOI already indexed", dry[1]["index"])
+        self.assertIn("manuscript of Doe_2020_X", dry[1]["index"])
         self.assertEqual(intake.apply(self.root, plan, write=True), dry)
 
     def test_scan_skips_the_file_itself(self):
@@ -220,7 +233,9 @@ class Apply(unittest.TestCase):
         self.assertTrue((self.ti / "Doe_2026_Some-Title_Preprint.pdf").exists())
         entry = json.loads((self.ti / "TI.local.json").read_text())["entries"]["Doe_2026_Some_Title_preprint"]
         self.assertEqual(entry["pdf"], "TI/Doe_2026_Some-Title_Preprint.pdf")
+        self.assertIn("file = {TI/Doe_2026_Some-Title_Preprint.pdf}", (self.root / "library.bib").read_text())
         bib = (self.ti / "TI.bib").read_text()
+        self.assertIn("file = {Doe_2026_Some-Title_Preprint.pdf}", bib)
         self.assertIn(r'M{\"u}ller', bib)
         self.assertIn(r"R \& D", bib)
         again = intake.apply(self.root, [{"dest": entry["pdf"]}], write=True)
@@ -243,6 +258,245 @@ class Apply(unittest.TestCase):
         marked = new.read_bytes()
         intake.apply(self.root, [{"src": str(new), "duplicate_of": "TI/old.pdf"}], write=True)
         self.assertEqual((old.read_bytes(), self.trashed), (marked, ["old.pdf"]))
+
+    def test_folder_without_its_own_bib_is_indexed(self):
+        (self.root / "Sleep").mkdir()
+        intake.apply(self.root, [self.item(dest="Sleep/Doe_2026_Nap.pdf")], write=True)
+        self.assertIn("file = {Sleep/Doe_2026_Nap.pdf}", (self.root / "library.bib").read_text())
+        self.assertNotIn("Nap", (self.ti / "TI.bib").read_text())
+
+    def test_supplement_is_listed_under_its_paper_or_refused(self):
+        intake.apply(self.root, [self.item()], write=True)
+        src = str(pdf(self.root / "sort/s.pdf", seed="s"))
+        self.assert_refused([{"src": src, "dest": "TI/Doe_2026_Other_SI.pdf"}])
+        intake.apply(self.root, [{"src": src, "dest": "TI/Doe_2026_Some-Title_SI.pdf"}], write=True)
+        again = str(pdf(self.root / "sort/t.pdf", seed="t"))
+        intake.apply(self.root, [{"src": again, "dest": "TI/Doe_2026_Tables_SI.pdf",
+                                  "part_of": "Doe_2026_Some_Title_preprint"}], write=True)
+        self.assertIn("supplement = {TI/Doe_2026_Some-Title_SI.pdf; TI/Doe_2026_Tables_SI.pdf}",
+                      (self.root / "library.bib").read_text())
+        self.assertNotIn("supplement", (self.ti / "TI.bib").read_text())
+        report = intake.audit(self.root)
+        self.assertEqual([report[k] for k in ("not_indexed", "file_gone", "listed_twice", "stale_copies")], [[]] * 4)
+
+    def test_published_pdf_takes_the_manuscripts_place(self):
+        real = intake.fetch
+        self.addCleanup(setattr, intake, "fetch", real)
+        intake.fetch = lambda doi: {"journal": "J"}
+        intake.apply(self.root, [self.item(dest="TI/Doe_2020_X_Accepted-Manuscript.pdf", doi="10.1000/x")], write=True)
+        intake.apply(self.root, [self.item("b.pdf", dest="TI/Doe_2020_X.pdf", doi="10.1000/x")], write=True)
+        entry = intake.split((self.root / "library.bib").read_text())[1][0]
+        self.assertEqual([intake.value(entry, k) for k in ("file", "manuscript", "pubstate", "note")],
+                         ["TI/Doe_2020_X.pdf", "TI/Doe_2020_X_Accepted-Manuscript.pdf", "published", ""])
+
+    def test_supplement_goes_to_the_version_its_name_says(self):
+        intake.apply(self.root, [self.item(dest="TI/Doe_2020_X.pdf"),
+                                 self.item("b.pdf", dest="TI/Doe_2020_X_Preprint.pdf", related="Doe_2020_X")], write=True)
+        src = str(pdf(self.root / "sort/s.pdf", seed="s"))
+        done = intake.apply(self.root, [{"src": src, "dest": "TI/Doe_2020_X_Preprint_SI.pdf"}], write=True)
+        self.assertEqual(done[0]["index"], "supplement of Doe_2020_X_preprint")
+        one, two = intake.split((self.root / "library.bib").read_text())[1]
+        self.assertEqual([intake.value(one, "related"), intake.value(two, "related")], ["Doe_2020_X_preprint", "Doe_2020_X"])
+
+    def test_preprint_needs_its_own_doi(self):
+        self.assert_refused([self.item(dest="TI/Doe_2020_X_Preprint.pdf", doi="10.1000/x")])
+        real = intake.fetch
+        self.addCleanup(setattr, intake, "fetch", real)
+        intake.fetch = lambda doi: {"journal": "bioRxiv"}
+        intake.apply(self.root, [self.item(dest="TI/Doe_2020_X_Preprint.pdf", doi="10.1101/2020.1")], write=True)
+        self.assertIn("pubstate = {preprint}", (self.root / "library.bib").read_text())
+
+    def test_preprint_and_published_find_each_other_by_doi(self):
+        real = intake.fetch
+        self.addCleanup(setattr, intake, "fetch", real)
+        intake.fetch = lambda doi: {"journal": "J"} | ({"published": "10.1000/x"} if "1101" in doi else {})
+        pre = {"dest": "TI/Doe_2020_X_Preprint.pdf", "doi": "10.1101/2020.1"}
+        pub = {"dest": "TI/Doe_2021_X.pdf", "doi": "10.1000/x"}
+        for first, second in ((pre, pub), (pub, pre)):
+            text = ""
+            for item in (first, second):
+                text, _ = intake.index(self.root, self.root / item["dest"], item | {"bib": {"author": "Doe, J", "title": "T", "year": "2020"}}, text)
+            self.assertEqual(sorted(intake.value(e, "related") for e in intake.split(text)[1]),
+                             ["Doe_2020_X_preprint", "Doe_2021_X"])
+
+    def test_supplement_of_a_paper_we_lack(self):
+        real = intake.fetch
+        self.addCleanup(setattr, intake, "fetch", real)
+        intake.fetch = lambda doi: {"journal": "J"}
+        intake.apply(self.root, [self.item(dest="TI/Doe_2020_X_Supplement-1.pdf", doi="10.1000/x"),
+                                 self.item("b.pdf", dest="TI/Doe_2020_X_Supplement-2.pdf", doi="10.1000/x")], write=True)
+        [entry] = intake.split((self.root / "library.bib").read_text())[1]
+        self.assertEqual((intake.key_of(entry), intake.value(entry, "file"), len(intake.many(entry, "supplement"))),
+                         ("Doe_2020_X", "", 2))
+
+    def test_registry_html_leaves_titles(self):
+        self.assertEqual(intake.untagged("5-HT\n <sub>2A</sub> and <i>CA1</i> (&lt; 1 Hz) R&amp;D"), "5-HT2A and CA1 (< 1 Hz) R&D")
+
+    def test_notes_in_a_folder_index_survive(self):
+        intake.apply(self.root, [self.item()], write=True)
+        path = self.ti / "TI.local.json"
+        data = json.loads(path.read_text())
+        data["entries"]["Doe_2026_Some_Title_preprint"]["note"] = "mine"
+        path.write_text(json.dumps(data))
+        intake.apply(self.root, [self.item("b.pdf", dest="TI/Roe_2026_B.pdf")], write=True)
+        self.assertEqual(json.loads(path.read_text())["entries"]["Doe_2026_Some_Title_preprint"]["note"], "mine")
+
+    def test_field_added_after_an_unterminated_file_line_is_separated(self):
+        (self.root / "library.bib").write_text("".join(
+            f"@misc{{{key},\n  title = {{T}},\n  file = {{TI/{key}.pdf}}\n}}\n\n" for key in ("One", "Two")))
+        intake.save(self.root, intake.link(intake.load(self.root), "One", "Two"))
+        for entry, other in zip(self.entries(), ("Two", "One")):
+            self.assertEqual(intake.value(entry, "related"), other)
+            fields = [line for line in entry.splitlines() if line.startswith("  ")]
+            self.assertTrue(all(line.endswith("},") for line in fields[:-1]), entry)
+
+    def test_cold_spring_harbor_journal_is_not_a_preprint(self):
+        self.registry(journal="Learning & Memory")
+        intake.apply(self.root, [self.item(dest="TI/Doe_2020_X.pdf", doi="10.1101/lm.1")], write=True)
+        self.assertEqual(intake.value(self.entries()[0], "pubstate"), "published")
+        self.assert_refused([self.item("b.pdf", dest="TI/Doe_2020_Y_Preprint.pdf", doi="10.1101/lm.2")])
+
+    def test_supplement_only_note_goes_when_the_paper_arrives(self):
+        self.registry(journal="J")
+        for n, (mark, note) in enumerate({"": "", "_Accepted-Manuscript": "Local PDF: accepted manuscript"}.items()):
+            stem, doi = f"Doe_202{n}_X", f"10.1000/{n}"
+            intake.apply(self.root, [self.item(dest=f"TI/{stem}_SI.pdf", doi=doi)], write=True)
+            self.assertIn("Only the supplement", intake.value(self.entries()[n], "note"))
+            intake.apply(self.root, [self.item(dest=f"TI/{stem}{mark}.pdf", doi=doi)], write=True)
+            self.assertEqual([intake.value(self.entries()[n], k) for k in ("file", "note")], [f"TI/{stem}{mark}.pdf", note])
+
+    def test_broken_folder_index_stops_the_plan_before_any_move(self):
+        plan = [self.item()]
+        for broken in ("{", "{}"):
+            (self.ti / "TI.local.json").write_text(broken)
+            for write in (False, True):
+                with self.assertRaises((ValueError, KeyError)):
+                    intake.apply(self.root, plan, write=write)
+                self.assertTrue((self.root / "sort/a.pdf").exists())
+                self.assertFalse((self.root / "library.bib").exists())
+
+    def test_published_doi_in_a_plan_links_in_any_case(self):
+        self.registry(journal="J")
+        intake.apply(self.root, [self.item(dest="TI/Doe_2021_X.pdf", doi="10.1109/TNSRE.1"),
+                                 self.item("b.pdf", dest="TI/Doe_2020_X_Preprint.pdf", doi="10.1101/2020.1",
+                                           published="10.1109/TNSRE.1")], write=True)
+        self.assertEqual([intake.value(e, "related") for e in self.entries()], ["Doe_2020_X_preprint", "Doe_2021_X"])
+        self.assertEqual(intake.audit(self.root)["published_version_missing"], [])
+
+    def test_less_than_and_greater_than_stay_in_titles(self):
+        title = "Activity < 1 Hz and > 4 Hz"
+        self.registry(title=title, journal="J")
+        bib = {"author": "Doe, J", "year": "2020"}
+        intake.apply(self.root, [
+            self.item(dest="TI/Doe_2020_X.pdf", doi="10.1000/x", bib=bib),
+            self.item("b.pdf", dest="TI/Doe_2020_Y.pdf", bib=bib | {"title": "<i>Activity</i> &lt; 1 Hz and &gt; 4 Hz"})], write=True)
+        self.assertEqual([intake.value(e, "title") for e in self.entries()], [title, title])
+
+    def test_backups_are_kept_outside_the_library(self):
+        intake.apply(self.root, [self.item()], write=True)
+        self.assertEqual((intake.BACKUPS / f"TI.bib.{intake.RUN}").read_text(), "% head\n")
+        self.assertFalse((self.root / ".data").exists())
+
+    def test_audit_reports_what_is_missing_and_what_is_gone(self):
+        intake.apply(self.root, [self.item()], write=True)
+        (self.ti / "Doe_2026_Some-Title_Preprint.pdf").unlink()
+        pdf(self.ti / "Roe_2020_New.pdf")
+        report = intake.audit(self.root)
+        self.assertEqual(report["not_indexed"], ["TI/Roe_2020_New.pdf"])
+        self.assertEqual(report["file_gone"], ["Doe_2026_Some_Title_preprint: TI/Doe_2026_Some-Title_Preprint.pdf"])
+
+
+class Find(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+        (self.root / "TI").mkdir()
+        for name in ("Ye_2026_MDD.pdf", "Roe_2020_Unlisted-Work.pdf"):
+            pdf(self.root / "TI" / name)
+        (self.root / "library.bib").write_text(
+            "@article{Ye_2026_MDD,\n  file = {TI/Ye_2026_MDD.pdf},\n"
+            "  author = {M{\\\"u}ller, A and Kov{\\'a}{\\v{c}}, B},\n"
+            "  title = {Effects of {A}mygdala--Targeted {TI} Stimulation},\n  year = {2026},\n"
+            "  doi = {10.1000/Ab.1}\n}\n")
+        real = intake.spotlight
+        self.addCleanup(setattr, intake, "spotlight", real)
+        intake.spotlight = lambda root, query: []
+
+    def files(self, query):
+        return [r["file"] for r in intake.find(self.root, query)["matches"]]
+
+    def test_spelling_does_not_matter(self):
+        for query in ("amygdala-targeted ti stimulation", "Amygdala\u2013Targeted TI", "muller amygdala",
+                      "M\u00fcller 2026", "Kov\u00e1\u010d", "https://doi.org/10.1000/AB.1"):
+            self.assertEqual(self.files(query), ["TI/Ye_2026_MDD.pdf"], query)
+
+    def test_file_outside_the_index_is_found_and_marked(self):
+        found = intake.find(self.root, "Roe unlisted work")["matches"]
+        self.assertEqual([(r["file"], r["not_indexed"]) for r in found], [("TI/Roe_2020_Unlisted-Work.pdf", True)])
+
+    def test_unknown_paper_and_unknown_doi_find_nothing(self):
+        self.assertEqual(self.files("hippocampal theta rodents"), [])
+        self.assertEqual(self.files("10.1000/other"), [])
+
+    def test_published_doi_finds_the_preprint_we_have(self):
+        path = self.root / "library.bib"
+        path.write_text(path.read_text().replace("  year =", "  published = {10.1000/later},\n  year ="))
+        self.assertEqual(self.files("10.1000/Later"), ["TI/Ye_2026_MDD.pdf"])
+
+    def test_biorxiv_page_address_finds_the_preprint(self):
+        path = self.root / "library.bib"
+        text = path.read_text()
+        for doi in ("10.1101/2020.04.23.051870", "10.64898/2026.01.02.123456"):
+            path.write_text(text.replace("10.1000/Ab.1", doi))
+            for end in ("", "v1", "v1.abstract", "v2.full", "v1.full.pdf", "v12.full-text", "v1?rss=1"):
+                query = f"https://www.biorxiv.org/content/{doi}{end}"
+                self.assertEqual(self.files(query), ["TI/Ye_2026_MDD.pdf"], query)
+
+    def test_version_stays_where_it_is_part_of_the_doi(self):
+        path = self.root / "library.bib"
+        text = path.read_text()
+        for doi in ("10.31234/osf.io/abcde_v1", "10.21203/rs.3.rs-123456/v1"):
+            path.write_text(text.replace("10.1000/Ab.1", doi))
+            for end in ("", ".pdf", "?rss=1"):
+                self.assertEqual(self.files(f"https://doi.org/{doi}{end}"), ["TI/Ye_2026_MDD.pdf"], doi + end)
+            self.assertEqual(self.files(doi.replace("v1", "v2")), [])
+
+    def test_old_wiley_doi_is_found_whole(self):
+        path, doi = self.root / "library.bib", "10.1002/(SICI)1097-0193(1999)8:4<194::AID-HBM4>3.0.CO;2-C"
+        path.write_text(path.read_text().replace("10.1000/Ab.1", doi))
+        for query in (doi, doi.lower(), f"https://doi.org/{doi}"):
+            self.assertEqual(self.files(query), ["TI/Ye_2026_MDD.pdf"], query)
+        self.assertEqual(self.files(doi.replace("194", "208")), [])
+
+    def test_paths_and_bib_say_what_they_leave_out(self):
+        intake.spotlight = lambda root, query: ["TI/Other.pdf"]
+        found = intake.find(self.root, "hippocampal theta rodents")
+        for how in ("paths", "bib"):
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                self.assertEqual(intake.show(self.root, found, how), "")
+            self.assertIn("1 more only in the full text", err.getvalue())
+
+    def test_short_surname_and_word_ending(self):
+        self.assertEqual(self.files("Ye amygdalar mood"), ["TI/Ye_2026_MDD.pdf"])
+
+    def test_versions_stand_together_published_first(self):
+        text = (self.root / "library.bib").read_text() + "\n" + "\n".join(
+            f"@article{{{key},\n  file = {{TI/{key}.pdf}},\n  pubstate = {{{state}}},\n  author = {{Poe, A}},\n"
+            f"  title = {{{title}}},\n  year = {{2025}},\n  doi = {{10.1000/{key}}}\n}}\n"
+            for key, state, title in (("Pre", "preprint", "Theta rhythms in nap sleep"), ("Pub", "published", "Theta in naps")))
+        self.assertEqual(intake.unlinked(intake.split(text)[1]), [])
+        (self.root / "library.bib").write_text(intake.link(text, "Pre", "Pub"))
+        found = intake.find(self.root, "theta rhythms in nap sleep")
+        self.assertEqual([r["key"] for r in found["matches"]], ["Pub", "Pre"])
+        self.assertEqual(intake.show(self.root, found, "paths").splitlines(),
+                         [str(self.root / "TI/Pub.pdf"), str(self.root / "TI/Pre.pdf")])
+        bib = intake.show(self.root, found, "bib")
+        self.assertIn(f"file = {{{self.root}/TI/Pub.pdf}}", bib)
+        self.assertNotIn("related", bib)
+        with self.assertRaises(SystemExit):
+            intake.link(text, "Pre", "Nobody")
 
 
 if __name__ == "__main__":
