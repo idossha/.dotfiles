@@ -49,6 +49,7 @@ pymupdf.TOOLS.mupdf_display_errors(False)
 warnings.filterwarnings("ignore", message="Annot.rect")
 
 LIBRARY = Path.home() / "homelab" / "academic_library"
+BACKUPS = Path.home() / ".local" / "state" / "librarian" / "index-backups"
 INBOX = "sort"
 MASTER = "library.bib"
 SUFFIXES = {".pdf", ".docx"}
@@ -258,9 +259,8 @@ SPECIAL = {"ø": r"{\o}", "Ø": r"{\O}", "ß": r"{\ss}", "ł": r"{\l}", "Ł": r"
 
 
 def latex(text: str) -> str:
-    text = re.sub(r"<[^>]+>", "", text.replace("&amp;", "&"))
     out: list[str] = []
-    for ch in unicodedata.normalize("NFC", " ".join(text.split())):
+    for ch in unicodedata.normalize("NFC", " ".join(text.replace("&amp;", "&").split())):
         parts = unicodedata.normalize("NFD", ch)
         if ch in SPECIAL:
             out.append(SPECIAL[ch])
@@ -276,6 +276,12 @@ def latex(text: str) -> str:
 SERVERS = {"10.1101": "bioRxiv", "10.64898": "bioRxiv", "10.48550": "arXiv", "10.21203": "Research Square",
            "10.2139": "SSRN", "10.31234": "PsyArXiv", "10.31219": "OSF Preprints", "10.36227": "TechRxiv",
            "10.20944": "Preprints.org"}
+
+
+def server(doi: str) -> str:
+    """The preprint server a DOI belongs to. Cold Spring Harbor's journals share 10.1101 (10.1101/lm.1)."""
+    prefix, _, rest = doi.partition("/")
+    return "" if prefix == "10.1101" and not rest[:1].isdigit() else SERVERS.get(prefix, "")
 
 
 def untagged(text: str) -> str:
@@ -294,7 +300,7 @@ def fetch(doi: str) -> dict:
     journal = rec.get("container-title") or next((i["name"] for i in rec.get("institution") or []), "")
     if isinstance(journal, list):
         journal = journal[0] if journal else ""
-    journal = journal or SERVERS.get(doi.split("/")[0], "")
+    journal = journal or server(doi)
     authors = [f"{a['family']}, {a['given']}" if a.get("given") else a.get("family") or a.get("literal", "")
                for a in rec.get("author", [])]
     fields = {"author": " and ".join(authors), "title": untagged(rec.get("title") or ""), "journal": untagged(journal),
@@ -327,6 +333,7 @@ def replace_file(path: Path, text: str) -> None:
 
 # ---------- library.bib ----------
 SUPPLEMENT = re.compile(r"_(SI|Supplement)([-_]|$)")
+SUPPLEMENT_ONLY = "Only the supplement is in the library"
 VERSION = re.compile(r"_(Preprint|(Accepted|Author)-Manuscript)(?=_|$)")
 
 
@@ -357,6 +364,7 @@ def put(entry: str, name: str, new: str) -> str:
     if new:
         lines = entry.split("\n")
         at = next((i for i, line in enumerate(lines) if line.startswith("  file = ")), 0) if name != "file" else 0
+        lines[at] = lines[at].rstrip().removesuffix(",") + ","
         lines.insert(at + 1, f"  {name} = {{{new}}},")
         entry = "\n".join(lines)
     return entry
@@ -430,7 +438,7 @@ def index(root: Path, dest: Path, item: dict, text: str) -> tuple[str, str]:
             raise SystemExit(f"{dest.name}: which paper is it a supplement of? "
                              "Give that paper's key or library path as \"part_of\", or its \"doi\" if we do not have it")
         return attach(hits[0], "supplement")
-    preprint = doi.split("/")[0] in SERVERS
+    preprint = bool(server(doi))
     if "_Preprint" in dest.stem and doi and not preprint and not supplement and "pubstate" not in item:
         raise SystemExit(f"{dest.name}: {doi} is not a preprint server's DOI, so likely the published version's. Give the "
                          "preprint's own; if it is, set \"pubstate\": \"preprint\"")
@@ -439,6 +447,8 @@ def index(root: Path, dest: Path, item: dict, text: str) -> tuple[str, str]:
         if doi and value(entry, "doi").lower() == doi:
             old = value(entry, "file")
             if not old:
+                if value(entry, "note") == SUPPLEMENT_ONLY:
+                    entries[i] = put(entry, "note", local_note(dest.stem))
                 return attach(i, "file")
             if manuscript:
                 return attach(i, "manuscript")
@@ -451,10 +461,11 @@ def index(root: Path, dest: Path, item: dict, text: str) -> tuple[str, str]:
     key = item.get("key") or citekey(SUPPLEMENT.split(dest.stem)[0] if orphan else dest.stem)
     if key in map(key_of, entries):
         raise SystemExit(f"citation key {key} is taken; give another as \"key\" in the plan")
-    fields = (fetch(doi) if doi else {}) | item.get("bib", {})
+    given = {k: untagged(v) if k in ("title", "journal") else v for k, v in item.get("bib", {}).items()}
+    fields = (fetch(doi) if doi else {}) | given
     if missing := [k for k in ("author", "title", "year") if not fields.get(k)]:
         raise SystemExit(f"{dest.name}: no {', '.join(missing)}; add them under \"bib\" in the plan")
-    fields.setdefault("note", "Only the supplement is in the library" if orphan else local_note(dest.stem))
+    fields.setdefault("note", SUPPLEMENT_ONLY if orphan else local_note(dest.stem))
     kind = "article" if fields.get("journal") else "misc"
     lines = [f"  {'supplement' if orphan else 'file'} = {{{rel}}}"]
     lines += [f"  {k} = {{{latex(fields[k])}}}" for k in
@@ -462,7 +473,7 @@ def index(root: Path, dest: Path, item: dict, text: str) -> tuple[str, str]:
     lines += [f"  doi = {{{item['doi']}}}"] if doi else []
     lines += [f"  {k} = {{{fields[k]}}}" for k in ("url", "note") if fields.get(k)]
     state = item.get("pubstate") or ("preprint" if preprint or "_Preprint" in dest.stem else "published" if fields.get("journal") or doi else "")
-    later = item.get("published") or fields.get("published", "")
+    later = (item.get("published") or fields.get("published", "")).lower()
     entry = put(put(f"@{kind}{{{key},\n" + ",\n".join(lines) + "\n}\n", "pubstate", state), "published", later)
     text, note = text.rstrip("\n") + "\n\n" + entry, f"indexed as {key}"
     # Its other version, when we have it: found by DOI, from whichever side came in second.
@@ -530,13 +541,12 @@ def exports(root: Path, text: str) -> dict[Path, str]:
 
 def save(root: Path, text: str) -> None:
     """Write library.bib and the folders' copies, backing up what changes: the library is not in git."""
-    keep = root / ".data" / "index-backups"
     for path, new in ({root / MASTER: text} | exports(root, text)).items():
         if path.exists():
             if path.read_text(encoding="utf-8") == new:
                 continue
-            keep.mkdir(parents=True, exist_ok=True)
-            if not (saved := keep / f"{path.name}.{RUN}").exists():
+            BACKUPS.mkdir(parents=True, exist_ok=True)
+            if not (saved := BACKUPS / f"{path.name}.{RUN}").exists():
                 shutil.copy2(path, saved)
         replace_file(path, new)
 
@@ -595,6 +605,7 @@ def spotlight(root: Path, query: str) -> list[str]:
 def find(root: Path, query: str) -> dict:
     """Works that match, best first and versions together; then papers whose text has the words."""
     dois = [clean_doi(d) for d in DOI.findall(query)]
+    exact = {*dois, *re.findall(r"10\.\d{4,9}/\S+", query.lower())}
     words_asked = plain(query)
     asked = [w for w in words_asked if w not in NOISE]
     if len(asked) < 2:  # "An 2026": the small word is a surname
@@ -620,7 +631,7 @@ def find(root: Path, query: str) -> dict:
                   for w in asked)
         name = set(plain(row.get("title") or " ".join(have)))  # the title alone: long author lists must not cost rank
         row["_close"] = len(set(words_asked) & name) / len(set(words_asked) | name | {""})
-        row["match"] = (1.0 if row.get("doi", "").lower() in dois else 0.0) if dois else round(hit / max(len(asked), 1), 2)
+        row["match"] = float(any(row.get(k, "").lower() in exact for k in ("doi", "published"))) if dois else round(hit / max(len(asked), 1), 2)
     best = sorted((r for r in rows if r["match"] >= 0.6), key=lambda r: (-r["match"], -r["_close"]))[:40]
     by_key, out, done = {r["key"]: r for r in rows if "key" in r}, [], set()
     for row in best:
@@ -642,6 +653,8 @@ def show(root: Path, found: dict, how: str) -> str:
     rows = found["matches"]
     if how == "json":
         return json.dumps(found, indent=1, ensure_ascii=False)
+    if how in ("paths", "bib") and found["text_mentions"]:
+        print(f"{len(found['text_mentions'])} more only in the full text, not listed here", file=sys.stderr)
     if how == "paths":
         return "\n".join(str(root / r["file"]) for r in rows if r["file"])
     if how == "bib":
@@ -723,6 +736,7 @@ def apply(root: Path, items: list[dict], write: bool) -> list[dict]:
         elif not dest.is_file():
             raise SystemExit(f"not in the library: {item['dest']}")
         draft, item["_note"] = index(root, dest, item, draft)  # looks the DOI up now, so a failure changes nothing
+    exports(root, draft)
     done = []
     for item in items:
         if "duplicate_of" in item:
