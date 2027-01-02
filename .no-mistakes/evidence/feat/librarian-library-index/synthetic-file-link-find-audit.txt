@@ -1,0 +1,250 @@
+$ intake.py apply TMP/plan.json
+DRY RUN: nothing changed; add --write
+[
+ {
+  "src": "a.pdf",
+  "dest": "Sleep/Muller_2024_Spindles-Memory_Preprint.pdf",
+  "index": "indexed as Muller_2024_Spindles_Memory_preprint"
+ },
+ {
+  "src": "b.pdf",
+  "dest": "Sleep/Muller_2025_Spindles-Memory.pdf",
+  "index": "indexed as Muller_2025_Spindles_Memory, linked with Muller_2024_Spindles_Memory_preprint"
+ },
+ {
+  "src": "c.pdf",
+  "dest": "Sleep/Muller_2025_Spindles-Memory_Accepted-Manuscript.pdf",
+  "index": "manuscript of Muller_2025_Spindles_Memory"
+ },
+ {
+  "src": "d.pdf",
+  "dest": "Sleep/Muller_2025_Spindles-Memory_Supplement.pdf",
+  "index": "supplement of Muller_2025_Spindles_Memory"
+ },
+ {
+  "src": "e.pdf",
+  "dest": "Sleep/Muller_2023_Slow-Waves.pdf",
+  "index": "indexed as Muller_2023_Slow_Waves"
+ },
+ {
+  "src": "f.pdf",
+  "dest": "Sleep/Muller_2022_Slow-Waves_Preprint.pdf",
+  "index": "indexed as Muller_2022_Slow_Waves_preprint"
+ }
+]
+[exit 0]
+
+inbox after dry run: a.pdf b.pdf c.pdf d.pdf e.pdf f.pdf
+
+$ intake.py apply TMP/plan.json --write
+[
+ {
+  "src": "a.pdf",
+  "dest": "Sleep/Muller_2024_Spindles-Memory_Preprint.pdf",
+  "index": "indexed as Muller_2024_Spindles_Memory_preprint"
+ },
+ {
+  "src": "b.pdf",
+  "dest": "Sleep/Muller_2025_Spindles-Memory.pdf",
+  "index": "indexed as Muller_2025_Spindles_Memory, linked with Muller_2024_Spindles_Memory_preprint"
+ },
+ {
+  "src": "c.pdf",
+  "dest": "Sleep/Muller_2025_Spindles-Memory_Accepted-Manuscript.pdf",
+  "index": "manuscript of Muller_2025_Spindles_Memory"
+ },
+ {
+  "src": "d.pdf",
+  "dest": "Sleep/Muller_2025_Spindles-Memory_Supplement.pdf",
+  "index": "supplement of Muller_2025_Spindles_Memory"
+ },
+ {
+  "src": "e.pdf",
+  "dest": "Sleep/Muller_2023_Slow-Waves.pdf",
+  "index": "indexed as Muller_2023_Slow_Waves"
+ },
+ {
+  "src": "f.pdf",
+  "dest": "Sleep/Muller_2022_Slow-Waves_Preprint.pdf",
+  "index": "indexed as Muller_2022_Slow_Waves_preprint"
+ }
+]
+[exit 0]
+
+--- library.bib
+% library.bib - every work in the academic library. Written by the librarian skill's intake.py.
+
+@misc{Muller_2024_Spindles_Memory_preprint,
+  file = {Sleep/Muller_2024_Spindles-Memory_Preprint.pdf},
+  related = {Muller_2025_Spindles_Memory},
+  published = {10.9999/jfix.1},
+  pubstate = {preprint},
+  author = {M{\"u}ller, Ana and Lee, Bo},
+  title = {Spindles and memory},
+  year = {2024},
+  doi = {10.1101/2024.05.01.999999},
+  note = {Preprint}
+}
+
+@article{Muller_2025_Spindles_Memory,
+  file = {Sleep/Muller_2025_Spindles-Memory.pdf},
+  supplement = {Sleep/Muller_2025_Spindles-Memory_Supplement.pdf},
+  manuscript = {Sleep/Muller_2025_Spindles-Memory_Accepted-Manuscript.pdf},
+  related = {Muller_2024_Spindles_Memory_preprint},
+  pubstate = {published},
+  author = {M{\"u}ller, Ana and Lee, Bo},
+  title = {Spindles and memory},
+  journal = {J Fix},
+  year = {2025},
+  doi = {10.9999/jfix.1}
+}
+
+@article{Muller_2023_Slow_Waves,
+  file = {Sleep/Muller_2023_Slow-Waves.pdf},
+  pubstate = {published},
+  author = {M{\"u}ller, Ana and Lee, Bo},
+  title = {Slow waves in sleep},
+  journal = {J Fix},
+  year = {2023}
+}
+
+@misc{Muller_2022_Slow_Waves_preprint,
+  file = {Sleep/Muller_2022_Slow-Waves_Preprint.pdf},
+  pubstate = {preprint},
+  author = {M{\"u}ller, Ana and Lee, Bo},
+  title = {Slow waves in sleep},
+  year = {2022},
+  note = {Preprint}
+}
+---
+
+$ intake.py audit
+{
+ "files": 6,
+ "entries": 4,
+ "not_indexed": [],
+ "file_gone": [],
+ "listed_twice": [],
+ "doi_twice": [],
+ "incomplete": [],
+ "stale_copies": [],
+ "broken_links": [],
+ "maybe_same_work": [
+  [
+   "Muller_2022_Slow_Waves_preprint",
+   "Muller_2023_Slow_Waves"
+  ]
+ ],
+ "published_version_missing": [],
+ "no_pdf": []
+}
+[exit 0]
+
+$ intake.py link Muller_2022_Slow_Waves_preprint Muller_2023_Slow_Waves
+{
+ "linked": [
+  "Muller_2022_Slow_Waves_preprint",
+  "Muller_2023_Slow_Waves"
+ ]
+}
+[exit 0]
+
+$ intake.py audit
+{
+ "files": 6,
+ "entries": 4,
+ "not_indexed": [],
+ "file_gone": [],
+ "listed_twice": [],
+ "doi_twice": [],
+ "incomplete": [],
+ "stale_copies": [],
+ "broken_links": [],
+ "maybe_same_work": [],
+ "published_version_missing": [],
+ "no_pdf": []
+}
+[exit 0]
+
+$ intake.py find muller spindles
+Muller_2025_Spindles_Memory  [1.00]
+  Spindles and memory
+  2025 | J Fix | published | 10.9999/jfix.1
+  Sleep/Muller_2025_Spindles-Memory.pdf
+  manuscript: Sleep/Muller_2025_Spindles-Memory_Accepted-Manuscript.pdf
+  supplement: Sleep/Muller_2025_Spindles-Memory_Supplement.pdf
+  other version: Muller_2024_Spindles_Memory_preprint
+Muller_2024_Spindles_Memory_preprint  [1.00]
+  Spindles and memory
+  2024 | preprint | 10.1101/2024.05.01.999999
+  Sleep/Muller_2024_Spindles-Memory_Preprint.pdf
+  other version: Muller_2025_Spindles_Memory
+[exit 0]
+
+$ intake.py find slow waves
+Muller_2023_Slow_Waves  [1.00]
+  Slow waves in sleep
+  2023 | J Fix | published
+  Sleep/Muller_2023_Slow-Waves.pdf
+  other version: Muller_2022_Slow_Waves_preprint
+Muller_2022_Slow_Waves_preprint  [1.00]
+  Slow waves in sleep
+  2022 | preprint
+  Sleep/Muller_2022_Slow-Waves_Preprint.pdf
+  other version: Muller_2023_Slow_Waves
+[exit 0]
+
+$ intake.py find --paths 10.9999/jfix.1
+TMP/lib/Sleep/Muller_2025_Spindles-Memory.pdf
+TMP/lib/Sleep/Muller_2024_Spindles-Memory_Preprint.pdf
+[exit 0]
+
+$ intake.py find --bib 10.9999/jfix.1
+@article{Muller_2025_Spindles_Memory,
+  file = {TMP/lib/Sleep/Muller_2025_Spindles-Memory.pdf},
+  author = {M{\"u}ller, Ana and Lee, Bo},
+  title = {Spindles and memory},
+  journal = {J Fix},
+  year = {2025},
+  doi = {10.9999/jfix.1}
+}
+
+@misc{Muller_2024_Spindles_Memory_preprint,
+  file = {TMP/lib/Sleep/Muller_2024_Spindles-Memory_Preprint.pdf},
+  author = {M{\"u}ller, Ana and Lee, Bo},
+  title = {Spindles and memory},
+  year = {2024},
+  doi = {10.1101/2024.05.01.999999},
+  note = {Preprint}
+}
+[exit 0]
+
+--- read back with an independent BibTeX parser (bibtexparser)
+Muller_2024_Spindles_Memory_preprint {'doi': '10.1101/2024.05.01.999999', 'pubstate': 'preprint', 'related': 'Muller_2025_Spindles_Memory', 'published': '10.9999/jfix.1', 'file': 'Sleep/Muller_2024_Spindles-Memory_Preprint.pdf'}
+Muller_2025_Spindles_Memory {'doi': '10.9999/jfix.1', 'pubstate': 'published', 'related': 'Muller_2024_Spindles_Memory_preprint', 'file': 'Sleep/Muller_2025_Spindles-Memory.pdf', 'manuscript': 'Sleep/Muller_2025_Spindles-Memory_Accepted-Manuscript.pdf', 'supplement': 'Sleep/Muller_2025_Spindles-Memory_Supplement.pdf'}
+Muller_2023_Slow_Waves {'pubstate': 'published', 'related': 'Muller_2022_Slow_Waves_preprint', 'file': 'Sleep/Muller_2023_Slow-Waves.pdf'}
+Muller_2022_Slow_Waves_preprint {'pubstate': 'preprint', 'related': 'Muller_2023_Slow_Waves', 'file': 'Sleep/Muller_2022_Slow-Waves_Preprint.pdf'}
+
+file renamed by hand:
+$ intake.py audit
+{
+ "files": 6,
+ "entries": 4,
+ "not_indexed": [
+  "Sleep/Renamed_2023_X.pdf"
+ ],
+ "file_gone": [
+  "Muller_2023_Slow_Waves: Sleep/Muller_2023_Slow-Waves.pdf"
+ ],
+ "listed_twice": [],
+ "doi_twice": [],
+ "incomplete": [],
+ "stale_copies": [],
+ "broken_links": [],
+ "maybe_same_work": [],
+ "published_version_missing": [],
+ "no_pdf": []
+}
+[exit 1]
+
+backups outside library: library.bib.20270102T102952

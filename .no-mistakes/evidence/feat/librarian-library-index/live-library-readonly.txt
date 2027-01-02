@@ -1,0 +1,56 @@
+$ intake.py find 10.1101/2020.04.23.051870
+Cao_2020_Mechanics_TI_Stimulation_preprint  [1.00]
+  The Mechanics of Temporal Interference Stimulation
+  2020 | bioRxiv | preprint | 10.1101/2020.04.23.051870
+  Brain-Stimulation/Temporal-Interference/Cao_2020_Mechanics-TI-Stimulation_Preprint.pdf
+
+Also in the full text of: (10 files, names omitted from this transcript)
+[exit 0]
+
+$ intake.py find https://www.biorxiv.org/content/10.1101/2020.04.23.051870v1
+Cao_2020_Mechanics_TI_Stimulation_preprint  [1.00]
+  The Mechanics of Temporal Interference Stimulation
+  2020 | bioRxiv | preprint | 10.1101/2020.04.23.051870
+  Brain-Stimulation/Temporal-Interference/Cao_2020_Mechanics-TI-Stimulation_Preprint.pdf
+
+Also in the full text of: (10 files, names omitted from this transcript)
+[exit 0]
+
+$ intake.py find 10.1186/s42234-023-00120-7
+Missey_2023_OSA_Hypoglossal_TI  [1.00]
+  Obstructive Sleep Apnea Improves with Non-invasive Hypoglossal Nerve Stimulation using Temporal Interference
+  2023 | bioRxiv | preprint | 10.1101/2023.04.06.535917
+  Brain-Stimulation/Temporal-Interference/Missey_2023_OSA-Hypoglossal-TI_Preprint.pdf
+  cite the published version, which we do not have: 10.1186/s42234-023-00120-7
+
+Also in the full text of: (12 files, names omitted from this transcript)
+[exit 0]
+
+$ intake.py find 10.1002/(sici)1097-0193(1999)8:4<194::aid-hbm4>3.0.co;2-c
+Lachaux_1999_Phase_Synchrony_PLV  [1.00]
+  Measuring phase synchrony in brain signals
+  1999 | Human Brain Mapping | published | 10.1002/(sici)1097-0193(1999)8:4<194::aid-hbm4>3.0.co;2-c
+  Neuroimaging-and-Electrophysiology/EEG-and-MEG/Lachaux_1999_Phase-Synchrony-PLV.pdf
+
+Also in the full text of: (12 files, names omitted from this transcript)
+[exit 0]
+
+$ intake.py find zzqx nonexistentpaper
+No entry or file name matches.
+[exit 1]
+
+$ intake.py audit   (counts only)
+[exit 1]
+  files: 744
+  entries: 709
+  not_indexed: 0
+  file_gone: 0
+  listed_twice: 0
+  doi_twice: 0
+  incomplete: 0
+  stale_copies: 1
+  broken_links: 0
+  maybe_same_work: 0
+  published_version_missing: 26
+  no_pdf: 9
+library.bib unchanged by these commands
