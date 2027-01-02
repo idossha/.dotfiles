@@ -68,7 +68,7 @@ Determine the action from `$action` (or infer from context):
 5. Ask the user which papers to add
 
 ### `add` — Download and catalog a paper
-0. Check the library first (search it by author/year/DOI); if the paper is there, only point the project's `.bib` entry at it.
+0. Check the library (see Library first); if the paper is there, only point the project's `.bib` entry at it.
 1. If `$query` is a file path: the PDF is already local. Read and process it, then move it into the right library subject folder (ask the user before moving a file they own).
 2. If `$query` is a DOI or URL: attempt to download via web fetch.
    - Try direct PDF URLs, PMC PDFs, bioRxiv/medRxiv PDFs

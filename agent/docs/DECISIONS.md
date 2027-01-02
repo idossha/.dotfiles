@@ -352,5 +352,6 @@ The two remaining package skills (intercom and MCP scripting) describe transport
 - 2027-01-02 — **Paper lookups start in `~/homelab/academic_library`** — an agent reported a paper as
   unreadable behind a publisher's block while its PDF was in the library: `librarian find` went straight to
   the web, and nothing outside that skill named the library. The rule is in the global policy, because most
-  paper questions never load the skill; the skill holds the commands. Wrapping the OpenAlex MCP server to
-  search the library was rejected: Spotlight already indexes the PDFs' full text.
+  paper questions never load the skill. It adds a file-name search by author because Spotlight misses some
+  PDFs by both title and DOI. Wrapping the OpenAlex MCP server to search the library was rejected:
+  Spotlight already indexes the PDFs' full text.
